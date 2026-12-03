@@ -39,17 +39,21 @@
     .control-header { display: flex; justify-content: space-between; color: #cbd5e1; }
     .control-header strong { color: #38bdf8; }
     input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    .btn-row { display: flex; gap: 8px; }
     button {
+      flex: 1;
       background: #0284c7;
       color: white;
       border: none;
       border-radius: 6px;
-      padding: 9px 12px;
+      padding: 9px 10px;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 4px;
+      font-size: 0.84rem;
     }
     button:hover { background: #0369a1; }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
     .hud {
       background: #0f172a;
       border: 1px solid #334155;
@@ -102,7 +106,10 @@
         <input type="range" id="v2" min="0.2" max="1.0" step="0.01" value="0.75" />
       </div>
 
-      <button id="btn-reset">Restaurar Caso de Prueba (Semana 1)</button>
+      <div class="btn-row">
+        <button id="btn-toggle" class="secondary">Pausar Fotones</button>
+        <button id="btn-reset">Caso Semana 1</button>
+      </div>
 
       <div class="hud">
         <div><span>Coordenada óptima (x):</span><span class="val-opt" id="hud-x">8.295 cm</span></div>
@@ -116,6 +123,8 @@
 
   <script>
     const C_CM_NS = 29.9792458;
+    let animando = true;
+    let fasesFotones = [0, 0.33, 0.66];
 
     const ui = {
       h1: document.getElementById('h1'),
@@ -133,8 +142,14 @@
       hudTdir: document.getElementById('hud-tdir'),
       hudDiff: document.getElementById('hud-diff'),
       hudAngles: document.getElementById('hud-angles'),
+      btnToggle: document.getElementById('btn-toggle'),
       btnReset: document.getElementById('btn-reset')
     };
+
+    ui.btnToggle.addEventListener('click', () => {
+      animando = !animando;
+      ui.btnToggle.textContent = animando ? 'Pausar Fotones' : 'Reanudar Fotones';
+    });
 
     ui.btnReset.addEventListener('click', () => {
       ui.h1.value = 5;
@@ -176,6 +191,24 @@
         }
       }
       return mid;
+    }
+
+    // Posición de un fotón según fracción t in [0, 1] ponderada por velocidad en cada tramo
+    function posicionFoton(t, ax, ay, px, py, bx, by, v1Rel, v2Rel) {
+      const d1 = dist(ax, ay, px, py);
+      const d2 = dist(px, py, bx, by);
+      const t1 = d1 / Math.max(v1Rel, 0.05);
+      const t2 = d2 / Math.max(v2Rel, 0.05);
+      const tTotal = t1 + t2;
+      const fracFrontera = t1 / tTotal;
+
+      if (t <= fracFrontera) {
+        const u = fracFrontera > 0 ? t / fracFrontera : 0;
+        return { x: lerp(ax, px, u), y: lerp(ay, py, u), enAgua: false };
+      } else {
+        const u = (1 - fracFrontera) > 0 ? (t - fracFrontera) / (1 - fracFrontera) : 0;
+        return { x: lerp(px, bx, u), y: lerp(py, by, u), enAgua: true };
+      }
     }
 
     function setup() {
@@ -249,26 +282,55 @@
       const px = startX + xOpt * scale;
       const py = midY;
 
+      // Normal
       stroke(100, 116, 139, 160);
       strokeWeight(1.5);
       drawingContext.setLineDash([5, 5]);
       line(px, midY - 70, px, midY + 70);
 
+      // Línea recta directa
       stroke(239, 68, 68, 200);
       strokeWeight(2);
       line(ax, ay, bx, by);
       drawingContext.setLineDash([]);
 
+      // Rayo refractado óptimo
       stroke(250, 204, 21);
       strokeWeight(4);
       line(ax, ay, px, py);
       line(px, py, bx, by);
 
+      // Avanzar fotones
+      if (animando) {
+        const paso = (deltaTime / 1000) * 0.45;
+        for (let i = 0; i < fasesFotones.length; i++) {
+          fasesFotones[i] = (fasesFotones[i] + paso) % 1;
+        }
+      }
+
+      // Dibujar fotones brillantes
+      for (let i = 0; i < fasesFotones.length; i++) {
+        const pos = posicionFoton(fasesFotones[i], ax, ay, px, py, bx, by, v1, v2);
+
+        // Halo
+        noStroke();
+        fill(254, 240, 138, 110);
+        circle(pos.x, pos.y, 20);
+
+        // Núcleo del fotón
+        fill(255, 255, 255);
+        stroke(234, 179, 8);
+        strokeWeight(2);
+        circle(pos.x, pos.y, 10);
+      }
+
+      // Punto x óptimo
       fill(250, 204, 21);
       stroke(15, 23, 42);
       strokeWeight(2);
       circle(px, py, 12);
 
+      // Punto A
       fill(37, 99, 235);
       circle(ax, ay, 14);
       noStroke();
@@ -276,6 +338,7 @@
       textAlign(RIGHT, BOTTOM);
       text(`A (0, ${h1.toFixed(1)} cm)`, ax - 8, ay - 6);
 
+      // Punto B
       stroke(15, 23, 42);
       strokeWeight(2);
       fill(16, 185, 129);
@@ -285,10 +348,12 @@
       textAlign(LEFT, TOP);
       text(`B (${W.toFixed(1)}, -${h2.toFixed(1)} cm)`, bx + 8, by + 6);
 
+      // Etiqueta x
       fill(254, 240, 138);
       textAlign(CENTER, BOTTOM);
       text(`x = ${xOpt.toFixed(3)} cm`, px, py - 10);
 
+      // Leyenda
       fill(15, 23, 42, 210);
       rect(width - 235, 12, 220, 56, 8);
       stroke(250, 204, 21);
@@ -298,7 +363,7 @@
       fill(248, 250, 252);
       textAlign(LEFT, CENTER);
       textSize(12);
-      text('Rayo Fermat (T mínimo)', width - 184, 30);
+      text('Rayo Fermat + Fotones', width - 184, 30);
 
       stroke(239, 68, 68);
       strokeWeight(2);
@@ -311,4 +376,3 @@
   </script>
 </body>
 </html>
-          
