@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Principio de Fermat - p5.js</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 12px 0; color: #38bdf8; }
+    .layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      max-width: 1120px;
+      width: 100%;
+      justify-content: center;
+    }
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      width: 310px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; }
+    .control-header { display: flex; justify-content: space-between; color: #cbd5e1; }
+    .control-header strong { color: #38bdf8; }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    button {
+      background: #0284c7;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    button:hover { background: #0369a1; }
+    .hud {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    .hud div { display: flex; justify-content: space-between; }
+    .val-opt { color: #facc15; font-weight: 700; }
+    .val-dir { color: #f87171; font-weight: 600; }
+    .val-save { color: #4ade80; font-weight: 700; }
+    #canvas-container {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <h1>Simulador del Principio de Fermat (Refracción de la Luz)</h1>
+
+  <div class="layout">
+    <div id="canvas-container"></div>
+
+    <div class="panel">
+      <div class="control">
+        <div class="control-header"><span>Altura A en Aire (h₁):</span><strong id="lbl-h1">5.0 cm</strong></div>
+        <input type="range" id="h1" min="1" max="12" step="0.1" value="5" />
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Profundidad B en Agua (h₂):</span><strong id="lbl-h2">8.0 cm</strong></div>
+        <input type="range" id="h2" min="1" max="12" step="0.1" value="8" />
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Separación horizontal (W):</span><strong id="lbl-w">15.0 cm</strong></div>
+        <input type="range" id="w" min="4" max="25" step="0.1" value="15" />
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Velocidad Medio 1 (v₁):</span><strong id="lbl-v1">1.00 c</strong></div>
+        <input type="range" id="v1" min="0.2" max="1.0" step="0.01" value="1.0" />
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Velocidad Medio 2 (v₂):</span><strong id="lbl-v2">0.75 c</strong></div>
+        <input type="range" id="v2" min="0.2" max="1.0" step="0.01" value="0.75" />
+      </div>
+
+      <button id="btn-reset">Restaurar Caso de Prueba (Semana 1)</button>
+
+      <div class="hud">
+        <div><span>Coordenada óptima (x):</span><span class="val-opt" id="hud-x">8.295 cm</span></div>
+        <div><span>Tiempo mínimo T(x):</span><span class="val-opt" id="hud-topt">0.000 ns</span></div>
+        <div><span>Tiempo línea recta:</span><span class="val-dir" id="hud-tdir">0.000 ns</span></div>
+        <div><span>Ahorro de tiempo:</span><span class="val-save" id="hud-diff">0.000 ns</span></div>
+        <div><span>Ángulos (θ₁ / θ₂):</span><span id="hud-angles">0.0° / 0.0°</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const C_CM_NS = 29.9792458;
+
+    const ui = {
+      h1: document.getElementById('h1'),
+      h2: document.getElementById('h2'),
+      w: document.getElementById('w'),
+      v1: document.getElementById('v1'),
+      v2: document.getElementById('v2'),
+      lblH1: document.getElementById('lbl-h1'),
+      lblH2: document.getElementById('lbl-h2'),
+      lblW: document.getElementById('lbl-w'),
+      lblV1: document.getElementById('lbl-v1'),
+      lblV2: document.getElementById('lbl-v2'),
+      hudX: document.getElementById('hud-x'),
+      hudTopt: document.getElementById('hud-topt'),
+      hudTdir: document.getElementById('hud-tdir'),
+      hudDiff: document.getElementById('hud-diff'),
+      hudAngles: document.getElementById('hud-angles'),
+      btnReset: document.getElementById('btn-reset')
+    };
+
+    ui.btnReset.addEventListener('click', () => {
+      ui.h1.value = 5;
+      ui.h2.value = 8;
+      ui.w.value = 15;
+      ui.v1.value = 1.0;
+      ui.v2.value = 0.75;
+    });
+
+    function tiempoTotal(x, h1, h2, W, v1Rel, v2Rel) {
+      const v1 = v1Rel * C_CM_NS;
+      const v2 = v2Rel * C_CM_NS;
+      const d1 = Math.hypot(x, h1);
+      const d2 = Math.hypot(W - x, h2);
+      return (d1 / v1) + (d2 / v2);
+    }
+
+    function derivadaTiempo(x, h1, h2, W, v1Rel, v2Rel) {
+      const term1 = x / (v1Rel * Math.hypot(x, h1));
+      const term2 = (W - x) / (v2Rel * Math.hypot(W - x, h2));
+      return term1 - term2;
+    }
+
+    function resolverBiseccion(h1, h2, W, v1Rel, v2Rel) {
+      let a = 0;
+      let b = W;
+      let mid = W / 2;
+
+      for (let i = 0; i < 80; i++) {
+        mid = 0.5 * (a + b);
+        const fMid = derivadaTiempo(mid, h1, h2, W, v1Rel, v2Rel);
+        if (Math.abs(fMid) < 1e-12 || (b - a) * 0.5 < 1e-10) break;
+
+        const fA = derivadaTiempo(a, h1, h2, W, v1Rel, v2Rel);
+        if (fA * fMid <= 0) {
+          b = mid;
+        } else {
+          a = mid;
+        }
+      }
+      return mid;
+    }
+
+    function setup() {
+      const canvas = createCanvas(740, 480);
+      canvas.parent('canvas-container');
+    }
+
+    function draw() {
+      const h1 = parseFloat(ui.h1.value);
+      const h2 = parseFloat(ui.h2.value);
+      const W = parseFloat(ui.w.value);
+      const v1 = parseFloat(ui.v1.value);
+      const v2 = parseFloat(ui.v2.value);
+
+      ui.lblH1.textContent = `${h1.toFixed(1)} cm`;
+      ui.lblH2.textContent = `${h2.toFixed(1)} cm`;
+      ui.lblW.textContent = `${W.toFixed(1)} cm`;
+      ui.lblV1.textContent = `${v1.toFixed(2)} c`;
+      ui.lblV2.textContent = `${v2.toFixed(2)} c`;
+
+      const xOpt = resolverBiseccion(h1, h2, W, v1, v2);
+      const xDirecto = (W * h1) / (h1 + h2);
+
+      const tOpt = tiempoTotal(xOpt, h1, h2, W, v1, v2);
+      const tDir = tiempoTotal(xDirecto, h1, h2, W, v1, v2);
+      const ahorro = tDir - tOpt;
+
+      const theta1 = degrees(Math.atan2(xOpt, h1));
+      const theta2 = degrees(Math.atan2(W - xOpt, h2));
+
+      ui.hudX.textContent = `${xOpt.toFixed(3)} cm`;
+      ui.hudTopt.textContent = `${tOpt.toFixed(4)} ns`;
+      ui.hudTdir.textContent = `${tDir.toFixed(4)} ns`;
+      ui.hudDiff.textContent = `+${ahorro.toFixed(4)} ns`;
+      ui.hudAngles.textContent = `${theta1.toFixed(1)}° / ${theta2.toFixed(1)}°`;
+
+      const midY = height / 2;
+      noStroke();
+
+      fill(224, 242, 254);
+      rect(0, 0, width, midY);
+
+      fill(14, 116, 144);
+      rect(0, midY, width, midY);
+
+      stroke(2, 132, 199);
+      strokeWeight(3);
+      line(0, midY, width, midY);
+
+      noStroke();
+      fill(3, 105, 161);
+      textSize(14);
+      textStyle(BOLD);
+      textAlign(LEFT, TOP);
+      text(`MEDIO 1: AIRE (v₁ = ${v1.toFixed(2)}c)`, 16, 14);
+
+      fill(224, 242, 254);
+      textAlign(LEFT, BOTTOM);
+      text(`MEDIO 2: AGUA (v₂ = ${v2.toFixed(2)}c)`, 16, height - 14);
+
+      const maxAltura = Math.max(h1, h2, 12);
+      const scaleY = (midY - 45) / maxAltura;
+      const scaleX = (width - 140) / Math.max(W, 15);
+      const scale = Math.min(scaleX, scaleY);
+
+      const startX = (width - W * scale) / 2;
+      const ax = startX;
+      const ay = midY - h1 * scale;
+      const bx = startX + W * scale;
+      const by = midY + h2 * scale;
+      const px = startX + xOpt * scale;
+      const py = midY;
+
+      stroke(100, 116, 139, 160);
+      strokeWeight(1.5);
+      drawingContext.setLineDash([5, 5]);
+      line(px, midY - 70, px, midY + 70);
+
+      stroke(239, 68, 68, 200);
+      strokeWeight(2);
+      line(ax, ay, bx, by);
+      drawingContext.setLineDash([]);
+
+      stroke(250, 204, 21);
+      strokeWeight(4);
+      line(ax, ay, px, py);
+      line(px, py, bx, by);
+
+      fill(250, 204, 21);
+      stroke(15, 23, 42);
+      strokeWeight(2);
+      circle(px, py, 12);
+
+      fill(37, 99, 235);
+      circle(ax, ay, 14);
+      noStroke();
+      fill(15, 23, 42);
+      textAlign(RIGHT, BOTTOM);
+      text(`A (0, ${h1.toFixed(1)} cm)`, ax - 8, ay - 6);
+
+      stroke(15, 23, 42);
+      strokeWeight(2);
+      fill(16, 185, 129);
+      circle(bx, by, 14);
+      noStroke();
+      fill(248, 250, 252);
+      textAlign(LEFT, TOP);
+      text(`B (${W.toFixed(1)}, -${h2.toFixed(1)} cm)`, bx + 8, by + 6);
+
+      fill(254, 240, 138);
+      textAlign(CENTER, BOTTOM);
+      text(`x = ${xOpt.toFixed(3)} cm`, px, py - 10);
+
+      fill(15, 23, 42, 210);
+      rect(width - 235, 12, 220, 56, 8);
+      stroke(250, 204, 21);
+      strokeWeight(3);
+      line(width - 222, 30, width - 192, 30);
+      noStroke();
+      fill(248, 250, 252);
+      textAlign(LEFT, CENTER);
+      textSize(12);
+      text('Rayo Fermat (T mínimo)', width - 184, 30);
+
+      stroke(239, 68, 68);
+      strokeWeight(2);
+      drawingContext.setLineDash([4, 4]);
+      line(width - 222, 50, width - 192, 50);
+      drawingContext.setLineDash([]);
+      noStroke();
+      text('Línea recta directa', width - 184, 50);
+    }
+  </script>
+</body>
+</html>
+          
