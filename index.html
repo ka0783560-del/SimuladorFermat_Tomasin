@@ -3,84 +3,221 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulador Principio de Fermat - p5.js</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+  <title>Camino de Menor Tiempo · Fermat y Snell</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    :root {
+      --bg-page: #090d16;
+      --panel-bg: #111827;
+      --card-bg: #1a2333;
+      --border: #2b384e;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --ocean: #38bdf8;
+      --gold: #f59e0b;
+      --red: #f87171;
+      --green: #4ade80;
+      --purple: #c084fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
     body {
       margin: 0;
       padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
+      background: radial-gradient(circle at top, #131f38 0%, var(--bg-page) 75%);
+      color: var(--ink);
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
-    h1 { font-size: 1.35rem; margin: 0 0 12px 0; color: #38bdf8; }
+
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+      max-width: 1160px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: clamp(1.3rem, 3.8vw, 1.85rem);
+      margin: 0 0 4px 0;
+      color: var(--ink);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
     .layout {
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
-      max-width: 1120px;
+      gap: 18px;
+      max-width: 1160px;
       width: 100%;
       justify-content: center;
+      align-items: flex-start;
     }
+
+    .canvas-box {
+      flex: 1 1 620px;
+      max-width: 780px;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      background: var(--panel-bg);
+    }
+
+    canvas#simCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas#simCanvas:active {
+      cursor: grabbing;
+    }
+
     .panel {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 14px;
-      width: 310px;
+      flex: 1 1 320px;
+      max-width: 460px;
+      width: 100%;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
     }
-    .control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; }
-    .control-header { display: flex; justify-content: space-between; color: #cbd5e1; }
-    .control-header strong { color: #38bdf8; }
-    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
-    .btn-row { display: flex; gap: 8px; }
+
+    .section-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ocean);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .control {
+      background: var(--card-bg);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      color: #e2e8f0;
+    }
+
+    .control-header strong {
+      color: var(--ocean);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ocean);
+      cursor: pointer;
+      height: 20px;
+      margin: 0;
+      touch-action: pan-x;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     button {
       flex: 1;
+      min-width: 105px;
       background: #0284c7;
-      color: white;
+      color: #ffffff;
       border: none;
-      border-radius: 6px;
-      padding: 9px 10px;
+      border-radius: 9px;
+      padding: 10px 12px;
       font-weight: 600;
       cursor: pointer;
       font-size: 0.84rem;
+      transition: transform 0.1s ease, background-color 0.15s ease;
     }
+
     button:hover { background: #0369a1; }
-    button.secondary { background: #334155; }
-    button.secondary:hover { background: #475569; }
+    button:active { transform: scale(0.98); }
+
+    button.secondary {
+      background: var(--card-bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    button.secondary:hover { background: #243044; }
+
     .hud {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 10px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
       font-size: 0.85rem;
-      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
     }
-    .hud div { display: flex; justify-content: space-between; }
-    .val-opt { color: #facc15; font-weight: 700; }
-    .val-dir { color: #f87171; font-weight: 600; }
-    .val-save { color: #4ade80; font-weight: 700; }
-    #canvas-container {
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid #334155;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed #243044;
+      padding-bottom: 5px;
     }
+
+    .hud-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .val-opt { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .val-dir { color: var(--red); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .val-save { color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .val-snell { color: var(--purple); font-weight: 600; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
-  <h1>Simulador del Principio de Fermat (Refracción de la Luz)</h1>
+  <header>
+    <h1>Camino de Menor Tiempo: Fermat y Snell</h1>
+    <p class="subtitle">Minimización de T(x) mediante Método de Bisección · Arrastra los controles o los puntos A y B</p>
+  </header>
 
   <div class="layout">
-    <div id="canvas-container"></div>
+    <div class="canvas-box">
+      <canvas id="simCanvas" width="780" height="620"></canvas>
+    </div>
 
     <div class="panel">
+      <div class="section-title">Parámetros del Sistema</div>
+
       <div class="control">
         <div class="control-header"><span>Altura A en Aire (h₁):</span><strong id="lbl-h1">5.0 cm</strong></div>
         <input type="range" id="h1" min="1" max="12" step="0.1" value="5" />
@@ -107,24 +244,50 @@
       </div>
 
       <div class="btn-row">
-        <button id="btn-toggle" class="secondary">Pausar Fotones</button>
-        <button id="btn-reset">Caso Semana 1</button>
+        <button id="btn-race">Carrera de Fotones</button>
+        <button id="btn-toggle" class="secondary">Pausar</button>
+        <button id="btn-reset" class="secondary">Caso Base</button>
       </div>
 
+      <div class="section-title">Resultados en Tiempo Real</div>
       <div class="hud">
-        <div><span>Coordenada óptima (x):</span><span class="val-opt" id="hud-x">8.295 cm</span></div>
-        <div><span>Tiempo mínimo T(x):</span><span class="val-opt" id="hud-topt">0.000 ns</span></div>
-        <div><span>Tiempo línea recta:</span><span class="val-dir" id="hud-tdir">0.000 ns</span></div>
-        <div><span>Ahorro de tiempo:</span><span class="val-save" id="hud-diff">0.000 ns</span></div>
-        <div><span>Ángulos (θ₁ / θ₂):</span><span id="hud-angles">0.0° / 0.0°</span></div>
+        <div class="hud-row"><span>Coordenada óptima (x):</span><span class="val-opt" id="hud-x">8.295 cm</span></div>
+        <div class="hud-row"><span>Tiempo mínimo T(x):</span><span class="val-opt" id="hud-topt">0.7873 ns</span></div>
+        <div class="hud-row"><span>Tiempo línea recta:</span><span class="val-dir" id="hud-tdir">0.7979 ns</span></div>
+        <div class="hud-row"><span>Ahorro de tiempo:</span><span class="val-save" id="hud-diff">+0.0106 ns</span></div>
+        <div class="hud-row"><span>Ángulos (θ₁ / θ₂):</span><span id="hud-angles">58.9° / 40.0°</span></div>
+        <div class="hud-row"><span>Ley de Snell (sin θ₁/v₁ = sin θ₂/v₂):</span><span class="val-snell" id="hud-snell">0.856 = 0.856</span></div>
       </div>
     </div>
   </div>
 
   <script>
     const C_CM_NS = 29.9792458;
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
     let animando = true;
-    let fasesFotones = [0, 0.33, 0.66];
+    let modoCarrera = false;
+    let tiempoAcumulado = 0;
+    let ultimoFrame = performance.now();
+    let arrastrando = null;
+
+    let estado = { h1: 5.0, h2: 8.0, W: 15.0, v1: 1.0, v2: 0.75 };
+    let coords = { ax: 0, ay: 0, bx: 0, by: 0, startX: 0, midY: 220, scale: 1 };
+
+    const gaviotas = [
+      { baseX: 120, baseY: 62, ampY: 6, vel: 24, tam: 1.0, fase: 0.0 },
+      { baseX: 290, baseY: 46, ampY: 5, vel: 19, tam: 0.8, fase: 1.7 },
+      { baseX: 460, baseY: 74, ampY: 7, vel: 28, tam: 0.9, fase: 3.4 },
+      { baseX: 610, baseY: 52, ampY: 4, vel: 21, tam: 0.75, fase: 4.9 }
+    ];
+
+    const burbujas = [
+      { x: 95, y: 390, r: 3.2, vel: 18, fase: 0.4 },
+      { x: 185, y: 410, r: 2.5, vel: 14, fase: 1.9 },
+      { x: 645, y: 385, r: 3.6, vel: 20, fase: 2.8 },
+      { x: 715, y: 405, r: 2.4, vel: 15, fase: 4.2 }
+    ];
 
     const ui = {
       h1: document.getElementById('h1'),
@@ -142,13 +305,35 @@
       hudTdir: document.getElementById('hud-tdir'),
       hudDiff: document.getElementById('hud-diff'),
       hudAngles: document.getElementById('hud-angles'),
+      hudSnell: document.getElementById('hud-snell'),
+      btnRace: document.getElementById('btn-race'),
       btnToggle: document.getElementById('btn-toggle'),
       btnReset: document.getElementById('btn-reset')
     };
 
+    function leerSliders() {
+      estado.h1 = parseFloat(ui.h1.value) || 5.0;
+      estado.h2 = parseFloat(ui.h2.value) || 8.0;
+      estado.W = parseFloat(ui.w.value) || 15.0;
+      estado.v1 = parseFloat(ui.v1.value) || 1.0;
+      estado.v2 = parseFloat(ui.v2.value) || 0.75;
+    }
+
+    ['h1', 'h2', 'w', 'v1', 'v2'].forEach(id => {
+      ui[id].addEventListener('input', leerSliders);
+      ui[id].addEventListener('change', leerSliders);
+    });
+
+    ui.btnRace.addEventListener('click', () => {
+      modoCarrera = true;
+      tiempoAcumulado = 0;
+      animando = true;
+      ui.btnToggle.textContent = 'Pausar';
+    });
+
     ui.btnToggle.addEventListener('click', () => {
       animando = !animando;
-      ui.btnToggle.textContent = animando ? 'Pausar Fotones' : 'Reanudar Fotones';
+      ui.btnToggle.textContent = animando ? 'Pausar' : 'Reanudar';
     });
 
     ui.btnReset.addEventListener('click', () => {
@@ -157,71 +342,339 @@
       ui.w.value = 15;
       ui.v1.value = 1.0;
       ui.v2.value = 0.75;
+      leerSliders();
+      modoCarrera = false;
+      tiempoAcumulado = 0;
     });
 
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function lerpVal(a, b, t) {
+      return a + (b - a) * t;
+    }
+
     function tiempoTotal(x, h1, h2, W, v1Rel, v2Rel) {
-      const v1 = v1Rel * C_CM_NS;
-      const v2 = v2Rel * C_CM_NS;
-      const d1 = Math.hypot(x, h1);
-      const d2 = Math.hypot(W - x, h2);
-      return (d1 / v1) + (d2 / v2);
+      const v1 = Math.max(v1Rel, 0.05) * C_CM_NS;
+      const v2 = Math.max(v2Rel, 0.05) * C_CM_NS;
+      return (Math.hypot(x, h1) / v1) + (Math.hypot(W - x, h2) / v2);
     }
 
     function derivadaTiempo(x, h1, h2, W, v1Rel, v2Rel) {
-      const term1 = x / (v1Rel * Math.hypot(x, h1));
-      const term2 = (W - x) / (v2Rel * Math.hypot(W - x, h2));
-      return term1 - term2;
+      const s1 = Math.max(v1Rel, 0.05) * Math.hypot(x, h1);
+      const s2 = Math.max(v2Rel, 0.05) * Math.hypot(W - x, h2);
+      return (x / Math.max(s1, 1e-6)) - ((W - x) / Math.max(s2, 1e-6));
     }
 
     function resolverBiseccion(h1, h2, W, v1Rel, v2Rel) {
-      let a = 0;
-      let b = W;
+      let a = 0.0001;
+      let b = Math.max(W - 0.0001, 0.001);
       let mid = W / 2;
-
       for (let i = 0; i < 80; i++) {
         mid = 0.5 * (a + b);
         const fMid = derivadaTiempo(mid, h1, h2, W, v1Rel, v2Rel);
         if (Math.abs(fMid) < 1e-12 || (b - a) * 0.5 < 1e-10) break;
-
-        const fA = derivadaTiempo(a, h1, h2, W, v1Rel, v2Rel);
-        if (fA * fMid <= 0) {
-          b = mid;
-        } else {
-          a = mid;
-        }
+        if (derivadaTiempo(a, h1, h2, W, v1Rel, v2Rel) * fMid <= 0) b = mid;
+        else a = mid;
       }
       return mid;
     }
 
-    // Posición de un fotón según fracción t in [0, 1] ponderada por velocidad en cada tramo
-    function posicionFoton(t, ax, ay, px, py, bx, by, v1Rel, v2Rel) {
-      const d1 = dist(ax, ay, px, py);
-      const d2 = dist(px, py, bx, by);
+    function posicionPorTiempo(tActual, ax, ay, px, py, bx, by, v1Rel, v2Rel) {
+      const d1 = Math.hypot(px - ax, py - ay);
+      const d2 = Math.hypot(bx - px, by - py);
       const t1 = d1 / Math.max(v1Rel, 0.05);
       const t2 = d2 / Math.max(v2Rel, 0.05);
-      const tTotal = t1 + t2;
-      const fracFrontera = t1 / tTotal;
+      const tRuta = Math.max(t1 + t2, 0.0001);
+      const tClamped = clamp(tActual, 0, tRuta);
 
-      if (t <= fracFrontera) {
-        const u = fracFrontera > 0 ? t / fracFrontera : 0;
-        return { x: lerp(ax, px, u), y: lerp(ay, py, u), enAgua: false };
+      if (tClamped <= t1) {
+        const u = t1 > 0 ? tClamped / t1 : 0;
+        return { x: lerpVal(ax, px, u), y: lerpVal(ay, py, u), llego: false };
       } else {
-        const u = (1 - fracFrontera) > 0 ? (t - fracFrontera) / (1 - fracFrontera) : 0;
-        return { x: lerp(px, bx, u), y: lerp(py, by, u), enAgua: true };
+        const u = t2 > 0 ? (tClamped - t1) / t2 : 0;
+        return { x: lerpVal(px, bx, u), y: lerpVal(py, by, u), llego: tActual >= tRuta };
       }
     }
 
-    function setup() {
-      const canvas = createCanvas(740, 480);
-      canvas.parent('canvas-container');
+    function obtenerPosCanvas(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / Math.max(rect.width, 1);
+      const scaleY = canvas.height / Math.max(rect.height, 1);
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
     }
 
-    function draw() {
-      const h1 = parseFloat(ui.h1.value);
-      const h2 = parseFloat(ui.h2.value);
-      const W = parseFloat(ui.w.value);
-      const v1 = parseFloat(ui.v1.value);
-      const v2 = parseFloat(ui.v2.value);
+    function iniciarArrastre(clientX, clientY) {
+      const p = obtenerPosCanvas(clientX, clientY);
+      if (Math.hypot(p.x - coords.ax, p.y - coords.ay) < 36) arrastrando = 'A';
+      else if (Math.hypot(p.x - coords.bx, p.y - coords.by) < 36) arrastrando = 'B';
+    }
+
+    function moverArrastre(clientX, clientY) {
+      if (!arrastrando) return;
+      const p = obtenerPosCanvas(clientX, clientY);
+      if (arrastrando === 'A') {
+        const nuevoH1 = clamp((coords.midY - p.y) / coords.scale, 1, 12);
+        estado.h1 = Math.round(nuevoH1 * 10) / 10;
+        ui.h1.value = estado.h1;
+      } else if (arrastrando === 'B') {
+        const nuevoH2 = clamp((p.y - coords.midY) / coords.scale, 1, 12);
+        const nuevoW = clamp((p.x - coords.startX) / coords.scale, 4, 25);
+        estado.h2 = Math.round(nuevoH2 * 10) / 10;
+        estado.W = Math.round(nuevoW * 10) / 10;
+        ui.h2.value = estado.h2;
+        ui.w.value = estado.W;
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      iniciarArrastre(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (arrastrando) {
+        e.preventDefault();
+        moverArrastre(e.clientX, e.clientY);
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      arrastrando = null;
+    });
+
+    function dibujarGaviotas(tSeg, midY) {
+      ctx.save();
+      for (const g of gaviotas) {
+        const span = canvas.width + 80;
+        const gx = ((g.baseX + tSeg * g.vel) % span) - 40;
+        const gy = Math.min(g.baseY + Math.sin(tSeg * 2.2 + g.fase) * g.ampY, midY - 24);
+        const aleteo = Math.sin(tSeg * 6.5 + g.fase) * 5 * g.tam;
+        const w = 11 * g.tam;
+
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+        ctx.lineWidth = 1.6 * g.tam;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(gx - w, gy + aleteo);
+        ctx.quadraticCurveTo(gx - w * 0.45, gy - 5 * g.tam, gx, gy);
+        ctx.quadraticCurveTo(gx + w * 0.45, gy - 5 * g.tam, gx + w, gy + aleteo);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function dibujarBarquito(tSeg, midY) {
+      ctx.save();
+      const bx = 665 + Math.sin(tSeg * 0.65) * 26;
+      const balanceo = Math.sin(tSeg * 2.1) * 0.06;
+      const olaY = midY + Math.sin(bx * 0.03 + tSeg * 3.2) * 2.2;
+
+      ctx.translate(bx, olaY);
+      ctx.rotate(balanceo);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(-24, -2);
+      ctx.lineTo(24, -2);
+      ctx.lineTo(17, 7);
+      ctx.lineTo(-18, 7);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-19, -1, 38, 2.5);
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.lineTo(0, -25);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(2, -23);
+      ctx.lineTo(17, -5);
+      ctx.lineTo(2, -5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-2, -20);
+      ctx.lineTo(-13, -5);
+      ctx.lineTo(-2, -5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function dibujarFondoAgua(tSeg, midY, simH) {
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const rx = 140 + i * 165 + Math.sin(tSeg * 0.5 + i) * 14;
+        const gradRay = ctx.createLinearGradient(rx, midY, rx + 40, simH);
+        gradRay.addColorStop(0, 'rgba(224, 242, 254, 0.14)');
+        gradRay.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        ctx.fillStyle = gradRay;
+        ctx.beginPath();
+        ctx.moveTo(rx - 14, midY);
+        ctx.lineTo(rx + 26, midY);
+        ctx.lineTo(rx + 78, simH);
+        ctx.lineTo(rx + 18, simH);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      for (const b of burbujas) {
+        const alturaAgua = simH - midY - 18;
+        const progreso = ((tSeg * b.vel * 0.04 + b.fase) % 1);
+        const by = simH - 12 - progreso * alturaAgua;
+        const bx = b.x + Math.sin(tSeg * 2.5 + b.fase) * 5;
+
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function dibujarFoton(x, y, colorHex, etiqueta) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = colorHex;
+      ctx.stroke();
+
+      if (etiqueta) {
+        ctx.font = 'bold 11px Segoe UI, sans-serif';
+        ctx.fillStyle = '#15803d';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(etiqueta, x, y - 12);
+      }
+      ctx.restore();
+    }
+
+    function dibujarGraficaTiempo(gx, gy, gw, gh, h1, h2, W, v1, v2, xOpt, tOpt, xDir, tDir) {
+      ctx.save();
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(gx, gy, gw, gh);
+
+      ctx.strokeStyle = '#2b384e';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy);
+      ctx.lineTo(gx + gw, gy);
+      ctx.stroke();
+
+      const padL = 72, padR = 30, padT = 32, padB = 28;
+      const plotW = gw - padL - padR;
+      const plotH = gh - padT - padB;
+
+      const muestras = 120;
+      let tMin = Infinity, tMax = -Infinity;
+      const puntos = [];
+
+      for (let i = 0; i <= muestras; i++) {
+        const xVal = (i / muestras) * W;
+        const tVal = tiempoTotal(xVal, h1, h2, W, v1, v2);
+        puntos.push({ x: xVal, t: tVal });
+        if (tVal < tMin) tMin = tVal;
+        if (tVal > tMax) tMax = tVal;
+      }
+
+      const margenT = Math.max((tMax - tMin) * 0.12, 0.01);
+      tMin -= margenT;
+      tMax += margenT;
+
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('Curva de Tiempo Total T(x) vs Posición de Cruce x', gx + padL, gy + 8);
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gx + padL, gy + padT);
+      ctx.lineTo(gx + padL, gy + padT + plotH);
+      ctx.lineTo(gx + padL + plotW, gy + padT + plotH);
+      ctx.stroke();
+
+      ctx.beginPath();
+      puntos.forEach((p, idx) => {
+        const px = gx + padL + (p.x / Math.max(W, 0.001)) * plotW;
+        const py = gy + padT + plotH - ((p.t - tMin) / Math.max(tMax - tMin, 1e-6)) * plotH;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      const dirPx = gx + padL + (xDir / Math.max(W, 0.001)) * plotW;
+      const dirPy = gy + padT + plotH - ((tDir - tMin) / Math.max(tMax - tMin, 1e-6)) * plotH;
+      ctx.beginPath();
+      ctx.arc(dirPx, dirPy, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#f87171';
+      ctx.fill();
+
+      const optPx = gx + padL + (xOpt / Math.max(W, 0.001)) * plotW;
+      const optPy = gy + padT + plotH - ((tOpt - tMin) / Math.max(tMax - tMin, 1e-6)) * plotH;
+
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+      ctx.beginPath();
+      ctx.moveTo(optPx, optPy);
+      ctx.lineTo(optPx, gy + padT + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(optPx, optPy, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      ctx.fillStyle = '#fbbf24';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`Mínimo: x=${xOpt.toFixed(2)} cm`, optPx, optPy - 7);
+
+      ctx.font = '10px Segoe UI, sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('0 cm', gx + padL, gy + padT + plotH + 5);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${W.toFixed(1)} cm`, gx + padL + plotW, gy + padT + plotH + 5);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${tOpt.toFixed(3)} ns`, gx + padL - 7, optPy);
+      ctx.restore();
+    }
+
+    function render(ahora) {
+      const dtSeg = Math.min((ahora - ultimoFrame) / 1000, 0.1);
+      ultimoFrame = ahora;
+
+      leerSliders();
+      const { h1, h2, W, v1, v2 } = estado;
 
       ui.lblH1.textContent = `${h1.toFixed(1)} cm`;
       ui.lblH2.textContent = `${h2.toFixed(1)} cm`;
@@ -230,149 +683,222 @@
       ui.lblV2.textContent = `${v2.toFixed(2)} c`;
 
       const xOpt = resolverBiseccion(h1, h2, W, v1, v2);
-      const xDirecto = (W * h1) / (h1 + h2);
+      const xDirecto = (W * h1) / Math.max(h1 + h2, 0.001);
 
       const tOpt = tiempoTotal(xOpt, h1, h2, W, v1, v2);
       const tDir = tiempoTotal(xDirecto, h1, h2, W, v1, v2);
       const ahorro = tDir - tOpt;
 
-      const theta1 = degrees(Math.atan2(xOpt, h1));
-      const theta2 = degrees(Math.atan2(W - xOpt, h2));
+      const rad1 = Math.atan2(xOpt, h1);
+      const rad2 = Math.atan2(W - xOpt, h2);
+      const theta1 = (rad1 * 180) / Math.PI;
+      const theta2 = (rad2 * 180) / Math.PI;
+
+      const snell1 = Math.sin(rad1) / Math.max(v1, 0.05);
+      const snell2 = Math.sin(rad2) / Math.max(v2, 0.05);
 
       ui.hudX.textContent = `${xOpt.toFixed(3)} cm`;
       ui.hudTopt.textContent = `${tOpt.toFixed(4)} ns`;
       ui.hudTdir.textContent = `${tDir.toFixed(4)} ns`;
       ui.hudDiff.textContent = `+${ahorro.toFixed(4)} ns`;
       ui.hudAngles.textContent = `${theta1.toFixed(1)}° / ${theta2.toFixed(1)}°`;
+      ui.hudSnell.textContent = `${snell1.toFixed(3)} = ${snell2.toFixed(3)}`;
 
-      const midY = height / 2;
-      noStroke();
+      if (animando) {
+        tiempoAcumulado += dtSeg;
+      }
 
-      fill(224, 242, 254);
-      rect(0, 0, width, midY);
+      const simH = 440;
+      const midY = simH / 2;
 
-      fill(14, 116, 144);
-      rect(0, midY, width, midY);
+      const gradAire = ctx.createLinearGradient(0, 0, 0, midY);
+      gradAire.addColorStop(0, '#bae6fd');
+      gradAire.addColorStop(1, '#f0f9ff');
+      ctx.fillStyle = gradAire;
+      ctx.fillRect(0, 0, canvas.width, midY);
 
-      stroke(2, 132, 199);
-      strokeWeight(3);
-      line(0, midY, width, midY);
+      dibujarGaviotas(tiempoAcumulado, midY);
 
-      noStroke();
-      fill(3, 105, 161);
-      textSize(14);
-      textStyle(BOLD);
-      textAlign(LEFT, TOP);
-      text(`MEDIO 1: AIRE (v₁ = ${v1.toFixed(2)}c)`, 16, 14);
+      const gradAgua = ctx.createLinearGradient(0, midY, 0, simH);
+      gradAgua.addColorStop(0, '#0284c7');
+      gradAgua.addColorStop(1, '#083344');
+      ctx.fillStyle = gradAgua;
+      ctx.fillRect(0, midY, canvas.width, simH - midY);
 
-      fill(224, 242, 254);
-      textAlign(LEFT, BOTTOM);
-      text(`MEDIO 2: AGUA (v₂ = ${v2.toFixed(2)}c)`, 16, height - 14);
+      dibujarFondoAgua(tiempoAcumulado, midY, simH);
+
+      ctx.beginPath();
+      for (let x = 0; x <= canvas.width; x += 12) {
+        const wy = midY + Math.sin(x * 0.03 + tiempoAcumulado * 3.2) * 2.2;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      dibujarBarquito(tiempoAcumulado, midY);
+
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`MEDIO 1: AIRE (v₁ = ${v1.toFixed(2)}c)`, 16, 14);
+
+      ctx.fillStyle = '#f0f9ff';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`MEDIO 2: AGUA (v₂ = ${v2.toFixed(2)}c)`, 16, simH - 12);
 
       const maxAltura = Math.max(h1, h2, 12);
       const scaleY = (midY - 45) / maxAltura;
-      const scaleX = (width - 140) / Math.max(W, 15);
+      const scaleX = (canvas.width - 150) / Math.max(W, 15);
       const scale = Math.min(scaleX, scaleY);
 
-      const startX = (width - W * scale) / 2;
+      const startX = (canvas.width - W * scale) / 2;
       const ax = startX;
       const ay = midY - h1 * scale;
       const bx = startX + W * scale;
       const by = midY + h2 * scale;
       const px = startX + xOpt * scale;
       const py = midY;
+      const pDirX = startX + xDirecto * scale;
 
-      // Normal
-      stroke(100, 116, 139, 160);
-      strokeWeight(1.5);
-      drawingContext.setLineDash([5, 5]);
-      line(px, midY - 70, px, midY + 70);
+      coords = { ax, ay, bx, by, startX, midY, scale };
 
-      // Línea recta directa
-      stroke(239, 68, 68, 200);
-      strokeWeight(2);
-      line(ax, ay, bx, by);
-      drawingContext.setLineDash([]);
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px, midY - 75);
+      ctx.lineTo(px, midY + 75);
+      ctx.stroke();
+      ctx.restore();
 
-      // Rayo refractado óptimo
-      stroke(250, 204, 21);
-      strokeWeight(4);
-      line(ax, ay, px, py);
-      line(px, py, bx, by);
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(px, py, 28, -Math.PI / 2 - rad1, -Math.PI / 2);
+      ctx.stroke();
 
-      // Avanzar fotones
-      if (animando) {
-        const paso = (deltaTime / 1000) * 0.45;
-        for (let i = 0; i < fasesFotones.length; i++) {
-          fasesFotones[i] = (fasesFotones[i] + paso) % 1;
+      ctx.beginPath();
+      ctx.arc(px, py, 28, Math.PI / 2 - rad2, Math.PI / 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(px, py);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      const tRelOpt = (Math.hypot(px - ax, py - ay) / Math.max(v1, 0.05)) + (Math.hypot(bx - px, by - py) / Math.max(v2, 0.05));
+      const tRelDir = (Math.hypot(pDirX - ax, py - ay) / Math.max(v1, 0.05)) + (Math.hypot(bx - pDirX, by - py) / Math.max(v2, 0.05));
+
+      if (modoCarrera) {
+        const duracionCiclo = Math.max(tRelDir * 0.24, 1.2);
+        const tCiclo = (tiempoAcumulado % (duracionCiclo * 1.35)) / duracionCiclo;
+        const tSim = Math.min(tCiclo, 1.0) * tRelDir;
+
+        const posOpt = posicionPorTiempo(tSim, ax, ay, px, py, bx, by, v1, v2);
+        dibujarFoton(posOpt.x, posOpt.y, '#f59e0b', posOpt.llego ? '¡GANÓ!' : '');
+
+        const posDir = posicionPorTiempo(tSim, ax, ay, pDirX, py, bx, by, v1, v2);
+        dibujarFoton(posDir.x, posDir.y, '#dc2626', '');
+      } else {
+        const duracionCiclo = 2.4;
+        const fases = [0, 0.33, 0.66];
+        for (let i = 0; i < fases.length; i++) {
+          const prog = ((tiempoAcumulado / duracionCiclo) + fases[i]) % 1;
+          const pos = posicionPorTiempo(prog * tRelOpt, ax, ay, px, py, bx, by, v1, v2);
+          dibujarFoton(pos.x, pos.y, '#f59e0b', '');
         }
       }
 
-      // Dibujar fotones brillantes
-      for (let i = 0; i < fasesFotones.length; i++) {
-        const pos = posicionFoton(fasesFotones[i], ax, ay, px, py, bx, by, v1, v2);
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
 
-        // Halo
-        noStroke();
-        fill(254, 240, 138, 110);
-        circle(pos.x, pos.y, 20);
+      ctx.beginPath();
+      ctx.arc(ax, ay, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#2563eb';
+      ctx.fill();
+      ctx.stroke();
 
-        // Núcleo del fotón
-        fill(255, 255, 255);
-        stroke(234, 179, 8);
-        strokeWeight(2);
-        circle(pos.x, pos.y, 10);
-      }
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`A (0, ${h1.toFixed(1)} cm)`, ax - 10, ay - 6);
 
-      // Punto x óptimo
-      fill(250, 204, 21);
-      stroke(15, 23, 42);
-      strokeWeight(2);
-      circle(px, py, 12);
+      ctx.beginPath();
+      ctx.arc(bx, by, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#059669';
+      ctx.fill();
+      ctx.stroke();
 
-      // Punto A
-      fill(37, 99, 235);
-      circle(ax, ay, 14);
-      noStroke();
-      fill(15, 23, 42);
-      textAlign(RIGHT, BOTTOM);
-      text(`A (0, ${h1.toFixed(1)} cm)`, ax - 8, ay - 6);
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`B (${W.toFixed(1)}, -${h2.toFixed(1)} cm)`, bx + 10, by + 6);
 
-      // Punto B
-      stroke(15, 23, 42);
-      strokeWeight(2);
-      fill(16, 185, 129);
-      circle(bx, by, 14);
-      noStroke();
-      fill(248, 250, 252);
-      textAlign(LEFT, TOP);
-      text(`B (${W.toFixed(1)}, -${h2.toFixed(1)} cm)`, bx + 8, by + 6);
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`x = ${xOpt.toFixed(3)} cm`, px, py - 12);
 
-      // Etiqueta x
-      fill(254, 240, 138);
-      textAlign(CENTER, BOTTOM);
-      text(`x = ${xOpt.toFixed(3)} cm`, px, py - 10);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(canvas.width - 238, 12, 224, 58);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(canvas.width - 238, 12, 224, 58);
 
-      // Leyenda
-      fill(15, 23, 42, 210);
-      rect(width - 235, 12, 220, 56, 8);
-      stroke(250, 204, 21);
-      strokeWeight(3);
-      line(width - 222, 30, width - 192, 30);
-      noStroke();
-      fill(248, 250, 252);
-      textAlign(LEFT, CENTER);
-      textSize(12);
-      text('Rayo Fermat + Fotones', width - 184, 30);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(canvas.width - 225, 30);
+      ctx.lineTo(canvas.width - 195, 30);
+      ctx.stroke();
 
-      stroke(239, 68, 68);
-      strokeWeight(2);
-      drawingContext.setLineDash([4, 4]);
-      line(width - 222, 50, width - 192, 50);
-      drawingContext.setLineDash([]);
-      noStroke();
-      text('Línea recta directa', width - 184, 50);
+      ctx.font = '12px Segoe UI, sans-serif';
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Trayectoria Fermat (T mín)', canvas.width - 187, 30);
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(canvas.width - 225, 50);
+      ctx.lineTo(canvas.width - 195, 50);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillText('Línea recta directa', canvas.width - 187, 50);
+
+      dibujarGraficaTiempo(0, simH, canvas.width, canvas.height - simH, h1, h2, W, v1, v2, xOpt, tOpt, xDirecto, tDir);
+
+      requestAnimationFrame(render);
     }
+
+    requestAnimationFrame(render);
   </script>
 </body>
 </html>
