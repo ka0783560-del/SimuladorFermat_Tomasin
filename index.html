@@ -2,903 +2,1169 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Camino de Menor Tiempo · Fermat y Snell</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Camino de Menor Tiempo: Fermat y Snell</title>
   <style>
     :root {
-      --bg-page: #090d16;
-      --panel-bg: #111827;
-      --card-bg: #1a2333;
-      --border: #2b384e;
-      --ink: #f1f5f9;
-      --muted: #94a3b8;
-      --ocean: #38bdf8;
-      --gold: #f59e0b;
-      --red: #f87171;
-      --green: #4ade80;
-      --purple: #c084fc;
+      --bg-page: #0f172a;
+      --bg-panel: #162033;
+      --bg-card: #1c283d;
+      --border-subtle: #2c3b55;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #2563eb;
+      --accent-sky: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
     }
 
     * {
       box-sizing: border-box;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
     }
 
     body {
-      margin: 0;
-      padding: 16px;
-      background: radial-gradient(circle at top, #131f38 0%, var(--bg-page) 75%);
-      color: var(--ink);
+      background-color: var(--bg-page);
+      color: var(--text-main);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
+      padding: 16px;
     }
 
     header {
       text-align: center;
       margin-bottom: 16px;
-      max-width: 1160px;
+      max-width: 1200px;
       width: 100%;
     }
 
-    h1 {
-      font-size: clamp(1.3rem, 3.8vw, 1.85rem);
-      margin: 0 0 4px 0;
-      color: var(--ink);
-      font-weight: 800;
+    header h1 {
+      font-size: clamp(1.35rem, 2.5vw, 1.95rem);
+      font-weight: 700;
       letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 4px;
     }
 
-    .subtitle {
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin: 0;
+    header p {
+      font-size: clamp(0.8rem, 1.4vw, 0.95rem);
+      color: var(--text-muted);
     }
 
-    .layout {
+    .app-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 16px;
+      width: 100%;
+      max-width: 1320px;
+      align-items: stretch;
+    }
+
+    .visual-column {
       display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-      max-width: 1160px;
-      width: 100%;
-      justify-content: center;
-      align-items: flex-start;
-    }
-
-    .canvas-box {
-      flex: 1 1 620px;
-      max-width: 780px;
-      width: 100%;
-      border-radius: 16px;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
       overflow: hidden;
-      border: 1px solid var(--border);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-      background: var(--panel-bg);
     }
 
-    canvas#simCanvas {
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      touch-action: none;
+    }
+
+    #simCanvas {
       display: block;
       width: 100%;
-      height: auto;
-      touch-action: none;
+      height: 100%;
       cursor: grab;
     }
 
-    canvas#simCanvas:active {
+    #simCanvas:active {
       cursor: grabbing;
     }
 
-    .panel {
-      flex: 1 1 320px;
-      max-width: 460px;
+    .graph-wrapper {
+      position: relative;
       width: 100%;
-      background: var(--panel-bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      height: 175px;
+      background: #111928;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    #graphCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
       padding: 16px;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
     }
 
     .section-title {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--ocean);
+      font-size: 0.78rem;
       font-weight: 700;
-      margin-bottom: 2px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
     }
 
-    .control {
-      background: var(--card-bg);
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.88rem;
+    .slider-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 9px 12px;
     }
 
-    .control-header {
+    .slider-header {
       display: flex;
       justify-content: space-between;
-      color: #e2e8f0;
+      align-items: center;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
     }
 
-    .control-header strong {
-      color: var(--ocean);
+    .slider-header span:first-child {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    .slider-val {
+      color: var(--accent-sky);
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
     input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
       width: 100%;
-      accent-color: var(--ocean);
-      cursor: pointer;
-      height: 20px;
-      margin: 0;
-      touch-action: pan-x;
+      height: 5px;
+      background: #0f172a;
+      border-radius: 999px;
+      outline: none;
     }
 
-    .btn-row {
-      display: flex;
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      cursor: pointer;
+      border: 2px solid #0f172a;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      cursor: pointer;
+      border: 2px solid #0f172a;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
-      flex-wrap: wrap;
     }
 
     button {
-      flex: 1;
-      min-width: 105px;
-      background: #0284c7;
-      color: #ffffff;
-      border: none;
-      border-radius: 9px;
-      padding: 10px 12px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 9px 6px;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
-      font-size: 0.84rem;
-      transition: transform 0.1s ease, background-color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      line-height: 1.2;
     }
 
-    button:hover { background: #0369a1; }
-    button:active { transform: scale(0.98); }
-
-    button.secondary {
-      background: var(--card-bg);
-      color: var(--ink);
-      border: 1px solid var(--border);
+    button:hover {
+      background: #24334d;
+      border-color: #475569;
     }
 
-    button.secondary:hover { background: #243044; }
-
-    .hud {
-      background: #0b1120;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.85rem;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+    button.primary {
+      background: var(--accent-blue);
+      border-color: #3b82f6;
+      color: #ffffff;
     }
 
-    .hud-row {
+    button.primary:hover {
+      background: #1d4ed8;
+    }
+
+    button.active-toggle {
+      background: #283852;
+      border-color: var(--accent-sky);
+      color: #ffffff;
+    }
+
+    .results-box {
+      background: #111928;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    .result-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px dashed #243044;
-      padding-bottom: 5px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(44, 59, 85, 0.55);
+      font-size: 0.82rem;
     }
 
-    .hud-row:last-child {
+    .result-row:last-child {
       border-bottom: none;
-      padding-bottom: 0;
     }
 
-    .val-opt { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
-    .val-dir { color: var(--red); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .val-save { color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
-    .val-snell { color: var(--purple); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .result-label {
+      color: #cbd5e1;
+    }
+
+    .result-value {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .val-amber { color: var(--accent-amber); }
+    .val-rose { color: var(--accent-rose); }
+    .val-emerald { color: var(--accent-emerald); }
+    .val-sky { color: #e2e8f0; }
+
+    @media (max-width: 960px) {
+      .app-grid {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrapper {
+        height: 360px;
+      }
+      .graph-wrapper {
+        height: 165px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 10px;
+      }
+      .canvas-wrapper {
+        height: 310px;
+      }
+      .btn-group {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
   </style>
 </head>
 <body>
+
   <header>
     <h1>Camino de Menor Tiempo: Fermat y Snell</h1>
-    <p class="subtitle">Minimización de T(x) mediante Método de Bisección · Arrastra los controles o los puntos A y B</p>
+    <p>Minimización de T(x) mediante Método de Bisección &middot; Arrastra los controles o los puntos A y B</p>
   </header>
 
-  <div class="layout">
-    <div class="canvas-box">
-      <canvas id="simCanvas" width="780" height="620"></canvas>
-    </div>
+  <main class="app-grid">
+    <section class="visual-column">
+      <div class="canvas-wrapper">
+        <canvas id="simCanvas"></canvas>
+      </div>
+      <div class="graph-wrapper">
+        <canvas id="graphCanvas"></canvas>
+      </div>
+    </section>
 
-    <div class="panel">
-      <div class="section-title">Parámetros del Sistema</div>
+    <aside class="controls-panel">
+      <div>
+        <div class="section-title">Parámetros del Sistema</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="slider-card">
+            <div class="slider-header">
+              <span>Altura A en Aire (h₁):</span>
+              <span class="slider-val" id="valH1">5.0 cm</span>
+            </div>
+            <input type="range" id="sliderH1" min="1" max="10" step="0.1" value="5.0" />
+          </div>
 
-      <div class="control">
-        <div class="control-header"><span>Altura A en Aire (h₁):</span><strong id="lbl-h1">5.0 cm</strong></div>
-        <input type="range" id="h1" min="1" max="12" step="0.1" value="5" />
+          <div class="slider-card">
+            <div class="slider-header">
+              <span>Profundidad B en Agua (h₂):</span>
+              <span class="slider-val" id="valH2">8.0 cm</span>
+            </div>
+            <input type="range" id="sliderH2" min="1" max="10" step="0.1" value="8.0" />
+          </div>
+
+          <div class="slider-card">
+            <div class="slider-header">
+              <span>Separación horizontal (W):</span>
+              <span class="slider-val" id="valW">15.0 cm</span>
+            </div>
+            <input type="range" id="sliderW" min="4" max="22" step="0.1" value="15.0" />
+          </div>
+
+          <div class="slider-card">
+            <div class="slider-header">
+              <span>Velocidad Medio 1 (v₁):</span>
+              <span class="slider-val" id="valV1">1.00 c</span>
+            </div>
+            <input type="range" id="sliderV1" min="0.40" max="1.00" step="0.01" value="1.00" />
+          </div>
+
+          <div class="slider-card">
+            <div class="slider-header">
+              <span>Velocidad Medio 2 (v₂):</span>
+              <span class="slider-val" id="valV2">0.75 c</span>
+            </div>
+            <input type="range" id="sliderV2" min="0.30" max="1.00" step="0.01" value="0.75" />
+          </div>
+        </div>
       </div>
 
-      <div class="control">
-        <div class="control-header"><span>Profundidad B en Agua (h₂):</span><strong id="lbl-h2">8.0 cm</strong></div>
-        <input type="range" id="h2" min="1" max="12" step="0.1" value="8" />
+      <div class="btn-group">
+        <button id="btnRace" class="primary">Carrera de Fotones</button>
+        <button id="btnPause">Pausar</button>
+        <button id="btnReset">Caso Base</button>
+        <button id="btnWaves" class="active-toggle">Simular Onda / Pulsos</button>
       </div>
 
-      <div class="control">
-        <div class="control-header"><span>Separación horizontal (W):</span><strong id="lbl-w">15.0 cm</strong></div>
-        <input type="range" id="w" min="4" max="25" step="0.1" value="15" />
+      <div>
+        <div class="section-title">Resultados en Tiempo Real</div>
+        <div class="results-box">
+          <div class="result-row">
+            <span class="result-label">Coordenada óptima (x):</span>
+            <span class="result-value val-amber" id="resX">8.295 cm</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Tiempo mínimo T(x):</span>
+            <span class="result-value val-amber" id="resTMin">0.7873 ns</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Tiempo línea recta:</span>
+            <span class="result-value val-rose" id="resTStraight">0.7979 ns</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Ahorro de tiempo:</span>
+            <span class="result-value val-emerald" id="resSaved">+0.0106 ns</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Ángulos (&theta;₁ / &theta;₂):</span>
+            <span class="result-value val-sky" id="resAngles">58.9&deg; / 40.0&deg;</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Ley de Snell (sin &theta;₁/v₁ = sin &theta;₂/v₂):</span>
+            <span class="result-value val-rose" id="resSnell">0.856 = 0.856</span>
+          </div>
+        </div>
       </div>
-
-      <div class="control">
-        <div class="control-header"><span>Velocidad Medio 1 (v₁):</span><strong id="lbl-v1">1.00 c</strong></div>
-        <input type="range" id="v1" min="0.2" max="1.0" step="0.01" value="1.0" />
-      </div>
-
-      <div class="control">
-        <div class="control-header"><span>Velocidad Medio 2 (v₂):</span><strong id="lbl-v2">0.75 c</strong></div>
-        <input type="range" id="v2" min="0.2" max="1.0" step="0.01" value="0.75" />
-      </div>
-
-      <div class="btn-row">
-        <button id="btn-race">Carrera de Fotones</button>
-        <button id="btn-toggle" class="secondary">Pausar</button>
-        <button id="btn-reset" class="secondary">Caso Base</button>
-      </div>
-
-      <div class="section-title">Resultados en Tiempo Real</div>
-      <div class="hud">
-        <div class="hud-row"><span>Coordenada óptima (x):</span><span class="val-opt" id="hud-x">8.295 cm</span></div>
-        <div class="hud-row"><span>Tiempo mínimo T(x):</span><span class="val-opt" id="hud-topt">0.7873 ns</span></div>
-        <div class="hud-row"><span>Tiempo línea recta:</span><span class="val-dir" id="hud-tdir">0.7979 ns</span></div>
-        <div class="hud-row"><span>Ahorro de tiempo:</span><span class="val-save" id="hud-diff">+0.0106 ns</span></div>
-        <div class="hud-row"><span>Ángulos (θ₁ / θ₂):</span><span id="hud-angles">58.9° / 40.0°</span></div>
-        <div class="hud-row"><span>Ley de Snell (sin θ₁/v₁ = sin θ₂/v₂):</span><span class="val-snell" id="hud-snell">0.856 = 0.856</span></div>
-      </div>
-    </div>
-  </div>
+    </aside>
+  </main>
 
   <script>
-    const C_CM_NS = 29.9792458;
-    const canvas = document.getElementById('simCanvas');
-    const ctx = canvas.getContext('2d');
+    const C_CM_PER_NS = 29.9792458; // Velocidad de la luz en cm/ns
 
-    let animando = true;
-    let modoCarrera = false;
-    let tiempoAcumulado = 0;
-    let ultimoFrame = performance.now();
-    let arrastrando = null;
-
-    let estado = { h1: 5.0, h2: 8.0, W: 15.0, v1: 1.0, v2: 0.75 };
-    let coords = { ax: 0, ay: 0, bx: 0, by: 0, startX: 0, midY: 220, scale: 1 };
-
-    const gaviotas = [
-      { baseX: 120, baseY: 62, ampY: 6, vel: 24, tam: 1.0, fase: 0.0 },
-      { baseX: 290, baseY: 46, ampY: 5, vel: 19, tam: 0.8, fase: 1.7 },
-      { baseX: 460, baseY: 74, ampY: 7, vel: 28, tam: 0.9, fase: 3.4 },
-      { baseX: 610, baseY: 52, ampY: 4, vel: 21, tam: 0.75, fase: 4.9 }
-    ];
-
-    const burbujas = [
-      { x: 95, y: 390, r: 3.2, vel: 18, fase: 0.4 },
-      { x: 185, y: 410, r: 2.5, vel: 14, fase: 1.9 },
-      { x: 645, y: 385, r: 3.6, vel: 20, fase: 2.8 },
-      { x: 715, y: 405, r: 2.4, vel: 15, fase: 4.2 }
-    ];
-
-    const ui = {
-      h1: document.getElementById('h1'),
-      h2: document.getElementById('h2'),
-      w: document.getElementById('w'),
-      v1: document.getElementById('v1'),
-      v2: document.getElementById('v2'),
-      lblH1: document.getElementById('lbl-h1'),
-      lblH2: document.getElementById('lbl-h2'),
-      lblW: document.getElementById('lbl-w'),
-      lblV1: document.getElementById('lbl-v1'),
-      lblV2: document.getElementById('lbl-v2'),
-      hudX: document.getElementById('hud-x'),
-      hudTopt: document.getElementById('hud-topt'),
-      hudTdir: document.getElementById('hud-tdir'),
-      hudDiff: document.getElementById('hud-diff'),
-      hudAngles: document.getElementById('hud-angles'),
-      hudSnell: document.getElementById('hud-snell'),
-      btnRace: document.getElementById('btn-race'),
-      btnToggle: document.getElementById('btn-toggle'),
-      btnReset: document.getElementById('btn-reset')
+    const state = {
+      h1: 5.0,
+      h2: 8.0,
+      W: 15.0,
+      v1: 1.00,
+      v2: 0.75,
+      paused: false,
+      showWaves: true,
+      raceMode: false,
+      raceStartTime: 0,
+      animTime: 0,
+      dragging: null // 'A' o 'B'
     };
 
-    function leerSliders() {
-      estado.h1 = parseFloat(ui.h1.value) || 5.0;
-      estado.h2 = parseFloat(ui.h2.value) || 8.0;
-      estado.W = parseFloat(ui.w.value) || 15.0;
-      estado.v1 = parseFloat(ui.v1.value) || 1.0;
-      estado.v2 = parseFloat(ui.v2.value) || 0.75;
+    const simCanvas = document.getElementById('simCanvas');
+    const simCtx = simCanvas.getContext('2d');
+    const graphCanvas = document.getElementById('graphCanvas');
+    const graphCtx = graphCanvas.getContext('2d');
+
+    const sliders = {
+      h1: document.getElementById('sliderH1'),
+      h2: document.getElementById('sliderH2'),
+      W: document.getElementById('sliderW'),
+      v1: document.getElementById('sliderV1'),
+      v2: document.getElementById('sliderV2')
+    };
+
+    const labels = {
+      h1: document.getElementById('valH1'),
+      h2: document.getElementById('valH2'),
+      W: document.getElementById('valW'),
+      v1: document.getElementById('valV1'),
+      v2: document.getElementById('valV2'),
+      resX: document.getElementById('resX'),
+      resTMin: document.getElementById('resTMin'),
+      resTStraight: document.getElementById('resTStraight'),
+      resSaved: document.getElementById('resSaved'),
+      resAngles: document.getElementById('resAngles'),
+      resSnell: document.getElementById('resSnell')
+    };
+
+    // Elementos ambientales animados
+    const gulls = [
+      { x: 0.14, y: 0.14, speed: 0.014, phase: 0.0, size: 12 },
+      { x: 0.25, y: 0.21, speed: 0.011, phase: 1.8, size: 15 },
+      { x: 0.42, y: 0.12, speed: 0.016, phase: 3.1, size: 11 },
+      { x: 0.68, y: 0.20, speed: 0.013, phase: 4.5, size: 14 },
+      { x: 0.11, y: 0.27, speed: 0.010, phase: 2.2, size: 9 }
+    ];
+
+    const bubbles = Array.from({ length: 18 }, (_, i) => ({
+      x: 0.08 + ((i * 0.053) % 0.86),
+      y: 0.52 + ((i * 0.071) % 0.44),
+      r: 1.5 + (i % 3) * 1.1,
+      speed: 0.015 + (i % 4) * 0.005,
+      wobble: i * 1.3
+    }));
+
+    // Modelo Matemático: Tiempo T(x) en nanosegundos
+    function timeFunction(x, h1, h2, W, v1, v2) {
+      const d1 = Math.hypot(x, h1);
+      const d2 = Math.hypot(W - x, h2);
+      return (d1 / (v1 * C_CM_PER_NS)) + (d2 / (v2 * C_CM_PER_NS));
     }
 
-    ['h1', 'h2', 'w', 'v1', 'v2'].forEach(id => {
-      ui[id].addEventListener('input', leerSliders);
-      ui[id].addEventListener('change', leerSliders);
-    });
-
-    ui.btnRace.addEventListener('click', () => {
-      modoCarrera = true;
-      tiempoAcumulado = 0;
-      animando = true;
-      ui.btnToggle.textContent = 'Pausar';
-    });
-
-    ui.btnToggle.addEventListener('click', () => {
-      animando = !animando;
-      ui.btnToggle.textContent = animando ? 'Pausar' : 'Reanudar';
-    });
-
-    ui.btnReset.addEventListener('click', () => {
-      ui.h1.value = 5;
-      ui.h2.value = 8;
-      ui.w.value = 15;
-      ui.v1.value = 1.0;
-      ui.v2.value = 0.75;
-      leerSliders();
-      modoCarrera = false;
-      tiempoAcumulado = 0;
-    });
-
-    function clamp(val, min, max) {
-      return Math.max(min, Math.min(max, val));
+    // Primera derivada T'(x)
+    function timeDerivative(x, h1, h2, W, v1, v2) {
+      const term1 = x / (v1 * Math.hypot(x, h1));
+      const term2 = (W - x) / (v2 * Math.hypot(W - x, h2));
+      return term1 - term2;
     }
 
-    function lerpVal(a, b, t) {
-      return a + (b - a) * t;
-    }
-
-    function tiempoTotal(x, h1, h2, W, v1Rel, v2Rel) {
-      const v1 = Math.max(v1Rel, 0.05) * C_CM_NS;
-      const v2 = Math.max(v2Rel, 0.05) * C_CM_NS;
-      return (Math.hypot(x, h1) / v1) + (Math.hypot(W - x, h2) / v2);
-    }
-
-    function derivadaTiempo(x, h1, h2, W, v1Rel, v2Rel) {
-      const s1 = Math.max(v1Rel, 0.05) * Math.hypot(x, h1);
-      const s2 = Math.max(v2Rel, 0.05) * Math.hypot(W - x, h2);
-      return (x / Math.max(s1, 1e-6)) - ((W - x) / Math.max(s2, 1e-6));
-    }
-
-    function resolverBiseccion(h1, h2, W, v1Rel, v2Rel) {
-      let a = 0.0001;
-      let b = Math.max(W - 0.0001, 0.001);
-      let mid = W / 2;
-      for (let i = 0; i < 80; i++) {
-        mid = 0.5 * (a + b);
-        const fMid = derivadaTiempo(mid, h1, h2, W, v1Rel, v2Rel);
-        if (Math.abs(fMid) < 1e-12 || (b - a) * 0.5 < 1e-10) break;
-        if (derivadaTiempo(a, h1, h2, W, v1Rel, v2Rel) * fMid <= 0) b = mid;
-        else a = mid;
+    // Método de Bisección para resolver T'(x) = 0 en [0, W]
+    function solveFermatBisection(h1, h2, W, v1, v2) {
+      let low = 0;
+      let high = W;
+      let mid = W * 0.5;
+      for (let i = 0; i < 60; i++) {
+        mid = 0.5 * (low + high);
+        const fMid = timeDerivative(mid, h1, h2, W, v1, v2);
+        if (Math.abs(fMid) < 1e-12) break;
+        if (fMid < 0) {
+          low = mid;
+        } else {
+          high = mid;
+        }
       }
       return mid;
     }
 
-    function posicionPorTiempo(tActual, ax, ay, px, py, bx, by, v1Rel, v2Rel) {
-      const d1 = Math.hypot(px - ax, py - ay);
-      const d2 = Math.hypot(bx - px, by - py);
-      const t1 = d1 / Math.max(v1Rel, 0.05);
-      const t2 = d2 / Math.max(v2Rel, 0.05);
-      const tRuta = Math.max(t1 + t2, 0.0001);
-      const tClamped = clamp(tActual, 0, tRuta);
+    function computeMetrics() {
+      const { h1, h2, W, v1, v2 } = state;
+      const xOpt = solveFermatBisection(h1, h2, W, v1, v2);
+      const tMin = timeFunction(xOpt, h1, h2, W, v1, v2);
 
-      if (tClamped <= t1) {
-        const u = t1 > 0 ? tClamped / t1 : 0;
-        return { x: lerpVal(ax, px, u), y: lerpVal(ay, py, u), llego: false };
-      } else {
-        const u = t2 > 0 ? (tClamped - t1) / t2 : 0;
-        return { x: lerpVal(px, bx, u), y: lerpVal(py, by, u), llego: tActual >= tRuta };
-      }
-    }
+      // Cruce en línea recta entre A(0, h1) y B(W, -h2)
+      const xStraight = (W * h1) / (h1 + h2);
+      const tStraight = timeFunction(xStraight, h1, h2, W, v1, v2);
+      const saved = Math.max(0, tStraight - tMin);
 
-    function obtenerPosCanvas(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / Math.max(rect.width, 1);
-      const scaleY = canvas.height / Math.max(rect.height, 1);
+      const sin1 = xOpt / Math.hypot(xOpt, h1);
+      const sin2 = (W - xOpt) / Math.hypot(W - xOpt, h2);
+      const theta1 = Math.asin(Math.min(1, sin1)) * (180 / Math.PI);
+      const theta2 = Math.asin(Math.min(1, sin2)) * (180 / Math.PI);
+
       return {
-        x: (clientX - rect.left) * scaleX,
-        y: (clientY - rect.top) * scaleY
+        xOpt,
+        tMin,
+        xStraight,
+        tStraight,
+        saved,
+        theta1,
+        theta2,
+        snell1: sin1 / v1,
+        snell2: sin2 / v2
       };
     }
 
-    function iniciarArrastre(clientX, clientY) {
-      const p = obtenerPosCanvas(clientX, clientY);
-      if (Math.hypot(p.x - coords.ax, p.y - coords.ay) < 36) arrastrando = 'A';
-      else if (Math.hypot(p.x - coords.bx, p.y - coords.by) < 36) arrastrando = 'B';
+    function syncUI(metrics) {
+      labels.h1.textContent = `${state.h1.toFixed(1)} cm`;
+      labels.h2.textContent = `${state.h2.toFixed(1)} cm`;
+      labels.W.textContent = `${state.W.toFixed(1)} cm`;
+      labels.v1.textContent = `${state.v1.toFixed(2)} c`;
+      labels.v2.textContent = `${state.v2.toFixed(2)} c`;
+
+      sliders.h1.value = state.h1;
+      sliders.h2.value = state.h2;
+      sliders.W.value = state.W;
+      sliders.v1.value = state.v1;
+      sliders.v2.value = state.v2;
+
+      labels.resX.textContent = `${metrics.xOpt.toFixed(3)} cm`;
+      labels.resTMin.textContent = `${metrics.tMin.toFixed(4)} ns`;
+      labels.resTStraight.textContent = `${metrics.tStraight.toFixed(4)} ns`;
+      labels.resSaved.textContent = `+${metrics.saved.toFixed(4)} ns`;
+      labels.resAngles.innerHTML = `${metrics.theta1.toFixed(1)}&deg; / ${metrics.theta2.toFixed(1)}&deg;`;
+      labels.resSnell.textContent = `${metrics.snell1.toFixed(3)} = ${metrics.snell2.toFixed(3)}`;
     }
 
-    function moverArrastre(clientX, clientY) {
-      if (!arrastrando) return;
-      const p = obtenerPosCanvas(clientX, clientY);
-      if (arrastrando === 'A') {
-        const nuevoH1 = clamp((coords.midY - p.y) / coords.scale, 1, 12);
-        estado.h1 = Math.round(nuevoH1 * 10) / 10;
-        ui.h1.value = estado.h1;
-      } else if (arrastrando === 'B') {
-        const nuevoH2 = clamp((p.y - coords.midY) / coords.scale, 1, 12);
-        const nuevoW = clamp((p.x - coords.startX) / coords.scale, 4, 25);
-        estado.h2 = Math.round(nuevoH2 * 10) / 10;
-        estado.W = Math.round(nuevoW * 10) / 10;
-        ui.h2.value = estado.h2;
-        ui.w.value = estado.W;
-      }
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const simRect = simCanvas.parentElement.getBoundingClientRect();
+      simCanvas.width = simRect.width * dpr;
+      simCanvas.height = simRect.height * dpr;
+      simCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const graphRect = graphCanvas.parentElement.getBoundingClientRect();
+      graphCanvas.width = graphRect.width * dpr;
+      graphCanvas.height = graphRect.height * dpr;
+      graphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    canvas.addEventListener('pointerdown', (e) => {
-      canvas.setPointerCapture(e.pointerId);
-      iniciarArrastre(e.clientX, e.clientY);
-    });
+    // Conversión entre coordenadas físicas (cm) y píxeles en el canvas
+    function getTransform(w, h) {
+      const waterY = h * 0.44;
+      const maxCmX = 24;
+      const maxCmY = 11.5;
+      const scaleX = (w * 0.56) / maxCmX;
+      const scaleY = (h * 0.40) / maxCmY;
+      const scale = Math.min(scaleX, scaleY);
+      const originX = w * 0.34;
+      return {
+        waterY,
+        originX,
+        scale,
+        toPxX: (cmX) => originX + cmX * scale,
+        toPxY: (cmY) => waterY - cmY * scale,
+        toCmX: (pxX) => (pxX - originX) / scale,
+        toCmY: (pxY) => (waterY - pxY) / scale
+      };
+    }
 
-    canvas.addEventListener('pointermove', (e) => {
-      if (arrastrando) {
-        e.preventDefault();
-        moverArrastre(e.clientX, e.clientY);
-      }
-    });
+    function drawEnvironment(ctx, w, h, waterY, t) {
+      // Cielo diurno editorial suave
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, waterY);
+      skyGrad.addColorStop(0, '#c6e2f7');
+      skyGrad.addColorStop(0.65, '#e2f1fc');
+      skyGrad.addColorStop(1, '#f3f9fe');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, waterY);
 
-    canvas.addEventListener('pointerup', () => {
-      arrastrando = null;
-    });
-
-    function dibujarGaviotas(tSeg, midY) {
+      // Haces suaves de luz solar desde esquina superior izquierda
       ctx.save();
-      for (const g of gaviotas) {
-        const span = canvas.width + 80;
-        const gx = ((g.baseX + tSeg * g.vel) % span) - 40;
-        const gy = Math.min(g.baseY + Math.sin(tSeg * 2.2 + g.fase) * g.ampY, midY - 24);
-        const aleteo = Math.sin(tSeg * 6.5 + g.fase) * 5 * g.tam;
-        const w = 11 * g.tam;
-
-        ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
-        ctx.lineWidth = 1.6 * g.tam;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(gx - w, gy + aleteo);
-        ctx.quadraticCurveTo(gx - w * 0.45, gy - 5 * g.tam, gx, gy);
-        ctx.quadraticCurveTo(gx + w * 0.45, gy - 5 * g.tam, gx + w, gy + aleteo);
-        ctx.stroke();
-      }
+      const sunGlow = ctx.createRadialGradient(w * 0.08, 0, 10, w * 0.08, 0, w * 0.48);
+      sunGlow.addColorStop(0, 'rgba(255, 253, 240, 0.55)');
+      sunGlow.addColorStop(1, 'rgba(255, 253, 240, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(0, 0, w, waterY);
       ctx.restore();
-    }
 
-    function dibujarBarquito(tSeg, midY) {
+      // Nubes suaves
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      const drawCloud = (cx, cy, s) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 22 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 18 * s, cy - 6 * s, 26 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 40 * s, cy, 20 * s, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawCloud(w * 0.72 + Math.sin(t * 0.1) * 8, waterY * 0.42, 0.9);
+      drawCloud(w * 0.86 + Math.sin(t * 0.08 + 1) * 6, waterY * 0.52, 0.75);
+
+      // Gaviotas animadas
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      gulls.forEach((g) => {
+        const gx = ((g.x + t * g.speed) % 1.1) * w - w * 0.05;
+        const gy = g.y * waterY + Math.sin(t * 2 + g.phase) * 3;
+        const flap = Math.sin(t * 6.5 + g.phase) * (g.size * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(gx - g.size, gy - flap);
+        ctx.quadraticCurveTo(gx - g.size * 0.45, gy - g.size * 0.45, gx, gy);
+        ctx.quadraticCurveTo(gx + g.size * 0.45, gy - g.size * 0.45, gx + g.size, gy - flap);
+        ctx.stroke();
+      });
+
+      // Boyas lejanas en el horizonte
+      const drawBuoy = (bx) => {
+        const by = waterY + Math.sin(t * 2.2 + bx * 0.05) * 1.5;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(bx - 4, by);
+        ctx.lineTo(bx + 4, by);
+        ctx.lineTo(bx + 2, by - 9);
+        ctx.lineTo(bx - 2, by - 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(bx - 1.5, by - 13, 3, 4);
+      };
+      drawBuoy(w * 0.26);
+      drawBuoy(w * 0.79);
+
+      // Velero flotando a la derecha
+      const boatX = w * 0.88;
+      const boatY = waterY + Math.sin(t * 2.0) * 2.2;
+      const tilt = Math.sin(t * 1.8) * 0.03;
       ctx.save();
-      const bx = 665 + Math.sin(tSeg * 0.65) * 26;
-      const balanceo = Math.sin(tSeg * 2.1) * 0.06;
-      const olaY = midY + Math.sin(bx * 0.03 + tSeg * 3.2) * 2.2;
-
-      ctx.translate(bx, olaY);
-      ctx.rotate(balanceo);
-
-      ctx.fillStyle = '#1e293b';
+      ctx.translate(boatX, boatY);
+      ctx.rotate(tilt);
+      // Casco
+      ctx.fillStyle = '#78350f';
       ctx.beginPath();
-      ctx.moveTo(-24, -2);
-      ctx.lineTo(24, -2);
-      ctx.lineTo(17, 7);
-      ctx.lineTo(-18, 7);
+      ctx.moveTo(-22, -2);
+      ctx.lineTo(22, -2);
+      ctx.lineTo(15, 6);
+      ctx.lineTo(-16, 6);
       ctx.closePath();
       ctx.fill();
-
-      ctx.fillStyle = '#d97706';
-      ctx.fillRect(-19, -1, 38, 2.5);
-
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
+      // Mástil
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(0, -2);
-      ctx.lineTo(0, -25);
+      ctx.lineTo(0, -34);
       ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
+      // Vela mayor y foque
+      ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.moveTo(2, -23);
-      ctx.lineTo(17, -5);
-      ctx.lineTo(2, -5);
+      ctx.moveTo(1, -32);
+      ctx.lineTo(18, -5);
+      ctx.lineTo(1, -5);
       ctx.closePath();
       ctx.fill();
-
       ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
-      ctx.moveTo(-2, -20);
-      ctx.lineTo(-13, -5);
-      ctx.lineTo(-2, -5);
+      ctx.moveTo(-1, -28);
+      ctx.lineTo(-14, -5);
+      ctx.lineTo(-1, -5);
       ctx.closePath();
       ctx.fill();
-
       ctx.restore();
-    }
 
-    function dibujarFondoAgua(tSeg, midY, simH) {
+      // Agua profunda con gradiente
+      const waterGrad = ctx.createLinearGradient(0, waterY, 0, h);
+      waterGrad.addColorStop(0, '#2a7aa8');
+      waterGrad.addColorStop(0.35, '#19547b');
+      waterGrad.addColorStop(1, '#0d2e47');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, waterY, w, h - waterY);
+
+      // Rayos submarinos suaves (cáusticas)
       ctx.save();
-      for (let i = 0; i < 4; i++) {
-        const rx = 140 + i * 165 + Math.sin(tSeg * 0.5 + i) * 14;
-        const gradRay = ctx.createLinearGradient(rx, midY, rx + 40, simH);
-        gradRay.addColorStop(0, 'rgba(224, 242, 254, 0.14)');
-        gradRay.addColorStop(1, 'rgba(224, 242, 254, 0)');
-        ctx.fillStyle = gradRay;
+      ctx.beginPath();
+      ctx.rect(0, waterY, w, h - waterY);
+      ctx.clip();
+      for (let i = 0; i < 5; i++) {
+        const rx = w * (0.15 + i * 0.16) + Math.sin(t * 0.6 + i) * 14;
+        const rayGrad = ctx.createLinearGradient(rx, waterY, rx + 55, h);
+        rayGrad.addColorStop(0, 'rgba(186, 230, 253, 0.13)');
+        rayGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = rayGrad;
         ctx.beginPath();
-        ctx.moveTo(rx - 14, midY);
-        ctx.lineTo(rx + 26, midY);
-        ctx.lineTo(rx + 78, simH);
-        ctx.lineTo(rx + 18, simH);
+        ctx.moveTo(rx - 18, waterY);
+        ctx.lineTo(rx + 22, waterY);
+        ctx.lineTo(rx + 85, h);
+        ctx.lineTo(rx + 15, h);
         ctx.closePath();
         ctx.fill();
       }
 
-      for (const b of burbujas) {
-        const alturaAgua = simH - midY - 18;
-        const progreso = ((tSeg * b.vel * 0.04 + b.fase) % 1);
-        const by = simH - 12 - progreso * alturaAgua;
-        const bx = b.x + Math.sin(tSeg * 2.5 + b.fase) * 5;
-
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
-        ctx.lineWidth = 1.2;
+      // Burbujas ascendentes
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+      ctx.lineWidth = 1;
+      bubbles.forEach((b) => {
+        const by = waterY + (((b.y * (h - waterY) - t * b.speed * 180) % (h - waterY) + (h - waterY)) % (h - waterY));
+        const bx = b.x * w + Math.sin(t * 2 + b.wobble) * 4;
         ctx.beginPath();
         ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Superficie ondulada del agua
+      ctx.beginPath();
+      ctx.moveTo(0, waterY);
+      for (let x = 0; x <= w; x += 8) {
+        const wave = Math.sin(x * 0.035 + t * 2.4) * 2.2 + Math.cos(x * 0.018 - t * 1.5) * 1.4;
+        ctx.lineTo(x, waterY + wave);
+      }
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function drawWavefronts(ctx, ax, ay, px, py, bx, by, t) {
+      if (!state.showWaves) return;
+
+      const angle1 = Math.atan2(py - ay, px - ax);
+      const angle2 = Math.atan2(by - py, bx - px);
+      const dist1 = Math.hypot(px - ax, py - ay);
+      const dist2 = Math.hypot(bx - px, by - py);
+
+      // Frentes de onda en el aire (más espaciados por mayor velocidad)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.32)';
+      ctx.lineWidth = 1.4;
+      const spacing1 = 26 * state.v1;
+      const offset1 = (t * 42 * state.v1) % spacing1;
+      for (let d = offset1; d < dist1; d += spacing1) {
+        const r = Math.min(28, d * 0.42);
+        ctx.beginPath();
+        ctx.arc(ax, ay, d, angle1 - 0.38, angle1 + 0.38);
+        ctx.stroke();
+      }
+
+      // Frentes de onda refractados en el agua (más juntos al frenar)
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.36)';
+      const spacing2 = 26 * state.v2;
+      const offset2 = (t * 42 * state.v2) % spacing2;
+      for (let d = offset2; d < dist2; d += spacing2) {
+        ctx.beginPath();
+        ctx.arc(px, py, d, angle2 - 0.34, angle2 + 0.34);
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    function dibujarFoton(x, y, colorHex, etiqueta) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = colorHex;
-      ctx.stroke();
+    function drawSimulation(metrics) {
+      const w = simCanvas.clientWidth;
+      const h = simCanvas.clientHeight;
+      const tr = getTransform(w, h);
+      const t = state.animTime;
 
-      if (etiqueta) {
-        ctx.font = 'bold 11px Segoe UI, sans-serif';
-        ctx.fillStyle = '#15803d';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(etiqueta, x, y - 12);
-      }
-      ctx.restore();
-    }
+      drawEnvironment(simCtx, w, h, tr.waterY, t);
 
-    function dibujarGraficaTiempo(gx, gy, gw, gh, h1, h2, W, v1, v2, xOpt, tOpt, xDir, tDir) {
-      ctx.save();
-      ctx.fillStyle = '#0b1120';
-      ctx.fillRect(gx, gy, gw, gh);
+      const ax = tr.toPxX(0);
+      const ay = tr.toPxY(state.h1);
+      const px = tr.toPxX(metrics.xOpt);
+      const py = tr.waterY;
+      const bx = tr.toPxX(state.W);
+      const by = tr.toPxY(-state.h2);
 
-      ctx.strokeStyle = '#2b384e';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(gx, gy);
-      ctx.lineTo(gx + gw, gy);
-      ctx.stroke();
+      // Frentes de onda opcionales
+      drawWavefronts(simCtx, ax, ay, px, py, bx, by, t);
 
-      const padL = 72, padR = 30, padT = 32, padB = 28;
-      const plotW = gw - padL - padR;
-      const plotH = gh - padT - padB;
+      // Normal vertical punteada en el punto de cruce P
+      simCtx.save();
+      simCtx.setLineDash([4, 4]);
+      simCtx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
+      simCtx.lineWidth = 1.2;
+      simCtx.beginPath();
+      simCtx.moveTo(px, py - 68);
+      simCtx.lineTo(px, py + 68);
+      simCtx.stroke();
+      simCtx.restore();
 
-      const muestras = 120;
-      let tMin = Infinity, tMax = -Infinity;
-      const puntos = [];
+      // Arcos de ángulos theta1 y theta2
+      const ang1 = Math.atan2(px - ax, py - ay);
+      simCtx.strokeStyle = 'rgba(71, 85, 105, 0.65)';
+      simCtx.lineWidth = 1.2;
+      simCtx.beginPath();
+      simCtx.arc(px, py, 26, -Math.PI / 2 - ang1, -Math.PI / 2);
+      simCtx.stroke();
 
-      for (let i = 0; i <= muestras; i++) {
-        const xVal = (i / muestras) * W;
-        const tVal = tiempoTotal(xVal, h1, h2, W, v1, v2);
-        puntos.push({ x: xVal, t: tVal });
-        if (tVal < tMin) tMin = tVal;
-        if (tVal > tMax) tMax = tVal;
-      }
+      const ang2 = Math.atan2(bx - px, by - py);
+      simCtx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+      simCtx.beginPath();
+      simCtx.arc(px, py, 26, Math.PI / 2 - ang2, Math.PI / 2);
+      simCtx.stroke();
 
-      const margenT = Math.max((tMax - tMin) * 0.12, 0.01);
-      tMin -= margenT;
-      tMax += margenT;
+      // Etiquetas de ángulos
+      simCtx.font = '600 11px sans-serif';
+      simCtx.fillStyle = '#1e293b';
+      simCtx.fillText(`θ₁ = ${metrics.theta1.toFixed(1)}°`, px - 58, py - 34);
+      simCtx.fillStyle = '#e2e8f0';
+      simCtx.fillText(`θ₂ = ${metrics.theta2.toFixed(1)}°`, px + 8, py + 44);
 
-      ctx.font = 'bold 12px Segoe UI, sans-serif';
-      ctx.fillStyle = '#cbd5e1';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText('Curva de Tiempo Total T(x) vs Posición de Cruce x', gx + padL, gy + 8);
+      // Línea recta directa (punteada rosa/coral)
+      simCtx.save();
+      simCtx.setLineDash([5, 5]);
+      simCtx.strokeStyle = '#f43f5e';
+      simCtx.lineWidth = 1.8;
+      simCtx.beginPath();
+      simCtx.moveTo(ax, ay);
+      simCtx.lineTo(bx, by);
+      simCtx.stroke();
+      simCtx.restore();
 
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(gx + padL, gy + padT);
-      ctx.lineTo(gx + padL, gy + padT + plotH);
-      ctx.lineTo(gx + padL + plotW, gy + padT + plotH);
-      ctx.stroke();
+      // Trayectoria óptima de Fermat (dorada)
+      simCtx.strokeStyle = '#f59e0b';
+      simCtx.lineWidth = 3;
+      simCtx.beginPath();
+      simCtx.moveTo(ax, ay);
+      simCtx.lineTo(px, py);
+      simCtx.lineTo(bx, by);
+      simCtx.stroke();
 
-      ctx.beginPath();
-      puntos.forEach((p, idx) => {
-        const px = gx + padL + (p.x / Math.max(W, 0.001)) * plotW;
-        const py = gy + padT + plotH - ((p.t - tMin) / Math.max(tMax - tMin, 1e-6)) * plotH;
-        if (idx === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      });
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+      // Flecha direccional sobre el rayo
+      const drawArrow = (x1, y1, x2, y2) => {
+        const mx = (x1 + x2) * 0.5;
+        const my = (y1 + y2) * 0.5;
+        const a = Math.atan2(y2 - y1, x2 - x1);
+        simCtx.fillStyle = '#f59e0b';
+        simCtx.beginPath();
+        simCtx.moveTo(mx + Math.cos(a) * 6, my + Math.sin(a) * 6);
+        simCtx.lineTo(mx + Math.cos(a + 2.5) * 6, my + Math.sin(a + 2.5) * 6);
+        simCtx.lineTo(mx + Math.cos(a - 2.5) * 6, my + Math.sin(a - 2.5) * 6);
+        simCtx.closePath();
+        simCtx.fill();
+      };
+      drawArrow(ax, ay, px, py);
+      drawArrow(px, py, bx, by);
 
-      const dirPx = gx + padL + (xDir / Math.max(W, 0.001)) * plotW;
-      const dirPy = gy + padT + plotH - ((tDir - tMin) / Math.max(tMax - tMin, 1e-6)) * plotH;
-      ctx.beginPath();
-      ctx.arc(dirPx, dirPy, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#f87171';
-      ctx.fill();
+      // Animación de fotones (ciclo continuo o carrera)
+      const cycleDuration = 2.6;
+      const elapsed = state.raceMode ? (t - state.raceStartTime) : (t % cycleDuration);
+      const fracFermat = Math.min(1, Math.max(0, elapsed / cycleDuration));
+      const fracStraight = Math.min(1, Math.max(0, (elapsed / cycleDuration) * (metrics.tMin / metrics.tStraight)));
 
-      const optPx = gx + padL + (xOpt / Math.max(W, 0.001)) * plotW;
-      const optPy = gy + padT + plotH - ((tOpt - tMin) / Math.max(tMax - tMin, 1e-6)) * plotH;
+      // Posición fotón Fermat
+      const tLeg1Ratio = (Math.hypot(metrics.xOpt, state.h1) / state.v1) /
+        ((Math.hypot(metrics.xOpt, state.h1) / state.v1) + (Math.hypot(state.W - metrics.xOpt, state.h2) / state.v2));
 
-      ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
-      ctx.beginPath();
-      ctx.moveTo(optPx, optPy);
-      ctx.lineTo(optPx, gy + padT + plotH);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.beginPath();
-      ctx.arc(optPx, optPy, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#0f172a';
-      ctx.stroke();
-
-      ctx.font = 'bold 11px Segoe UI, sans-serif';
-      ctx.fillStyle = '#fbbf24';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(`Mínimo: x=${xOpt.toFixed(2)} cm`, optPx, optPy - 7);
-
-      ctx.font = '10px Segoe UI, sans-serif';
-      ctx.fillStyle = '#94a3b8';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText('0 cm', gx + padL, gy + padT + plotH + 5);
-      ctx.textAlign = 'right';
-      ctx.fillText(`${W.toFixed(1)} cm`, gx + padL + plotW, gy + padT + plotH + 5);
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`${tOpt.toFixed(3)} ns`, gx + padL - 7, optPy);
-      ctx.restore();
-    }
-
-    function render(ahora) {
-      const dtSeg = Math.min((ahora - ultimoFrame) / 1000, 0.1);
-      ultimoFrame = ahora;
-
-      leerSliders();
-      const { h1, h2, W, v1, v2 } = estado;
-
-      ui.lblH1.textContent = `${h1.toFixed(1)} cm`;
-      ui.lblH2.textContent = `${h2.toFixed(1)} cm`;
-      ui.lblW.textContent = `${W.toFixed(1)} cm`;
-      ui.lblV1.textContent = `${v1.toFixed(2)} c`;
-      ui.lblV2.textContent = `${v2.toFixed(2)} c`;
-
-      const xOpt = resolverBiseccion(h1, h2, W, v1, v2);
-      const xDirecto = (W * h1) / Math.max(h1 + h2, 0.001);
-
-      const tOpt = tiempoTotal(xOpt, h1, h2, W, v1, v2);
-      const tDir = tiempoTotal(xDirecto, h1, h2, W, v1, v2);
-      const ahorro = tDir - tOpt;
-
-      const rad1 = Math.atan2(xOpt, h1);
-      const rad2 = Math.atan2(W - xOpt, h2);
-      const theta1 = (rad1 * 180) / Math.PI;
-      const theta2 = (rad2 * 180) / Math.PI;
-
-      const snell1 = Math.sin(rad1) / Math.max(v1, 0.05);
-      const snell2 = Math.sin(rad2) / Math.max(v2, 0.05);
-
-      ui.hudX.textContent = `${xOpt.toFixed(3)} cm`;
-      ui.hudTopt.textContent = `${tOpt.toFixed(4)} ns`;
-      ui.hudTdir.textContent = `${tDir.toFixed(4)} ns`;
-      ui.hudDiff.textContent = `+${ahorro.toFixed(4)} ns`;
-      ui.hudAngles.textContent = `${theta1.toFixed(1)}° / ${theta2.toFixed(1)}°`;
-      ui.hudSnell.textContent = `${snell1.toFixed(3)} = ${snell2.toFixed(3)}`;
-
-      if (animando) {
-        tiempoAcumulado += dtSeg;
-      }
-
-      const simH = 440;
-      const midY = simH / 2;
-
-      const gradAire = ctx.createLinearGradient(0, 0, 0, midY);
-      gradAire.addColorStop(0, '#bae6fd');
-      gradAire.addColorStop(1, '#f0f9ff');
-      ctx.fillStyle = gradAire;
-      ctx.fillRect(0, 0, canvas.width, midY);
-
-      dibujarGaviotas(tiempoAcumulado, midY);
-
-      const gradAgua = ctx.createLinearGradient(0, midY, 0, simH);
-      gradAgua.addColorStop(0, '#0284c7');
-      gradAgua.addColorStop(1, '#083344');
-      ctx.fillStyle = gradAgua;
-      ctx.fillRect(0, midY, canvas.width, simH - midY);
-
-      dibujarFondoAgua(tiempoAcumulado, midY, simH);
-
-      ctx.beginPath();
-      for (let x = 0; x <= canvas.width; x += 12) {
-        const wy = midY + Math.sin(x * 0.03 + tiempoAcumulado * 3.2) * 2.2;
-        if (x === 0) ctx.moveTo(x, wy);
-        else ctx.lineTo(x, wy);
-      }
-      ctx.strokeStyle = '#7dd3fc';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      dibujarBarquito(tiempoAcumulado, midY);
-
-      ctx.font = 'bold 12px Segoe UI, sans-serif';
-      ctx.fillStyle = '#0f172a';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(`MEDIO 1: AIRE (v₁ = ${v1.toFixed(2)}c)`, 16, 14);
-
-      ctx.fillStyle = '#f0f9ff';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(`MEDIO 2: AGUA (v₂ = ${v2.toFixed(2)}c)`, 16, simH - 12);
-
-      const maxAltura = Math.max(h1, h2, 12);
-      const scaleY = (midY - 45) / maxAltura;
-      const scaleX = (canvas.width - 150) / Math.max(W, 15);
-      const scale = Math.min(scaleX, scaleY);
-
-      const startX = (canvas.width - W * scale) / 2;
-      const ax = startX;
-      const ay = midY - h1 * scale;
-      const bx = startX + W * scale;
-      const by = midY + h2 * scale;
-      const px = startX + xOpt * scale;
-      const py = midY;
-      const pDirX = startX + xDirecto * scale;
-
-      coords = { ax, ay, bx, by, startX, midY, scale };
-
-      ctx.save();
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = 'rgba(71, 85, 105, 0.65)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(px, midY - 75);
-      ctx.lineTo(px, midY + 75);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.strokeStyle = '#b45309';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(px, py, 28, -Math.PI / 2 - rad1, -Math.PI / 2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(px, py, 28, Math.PI / 2 - rad2, Math.PI / 2);
-      ctx.stroke();
-
-      ctx.save();
-      ctx.setLineDash([6, 5]);
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 3.5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(px, py);
-      ctx.lineTo(bx, by);
-      ctx.stroke();
-
-      const tRelOpt = (Math.hypot(px - ax, py - ay) / Math.max(v1, 0.05)) + (Math.hypot(bx - px, by - py) / Math.max(v2, 0.05));
-      const tRelDir = (Math.hypot(pDirX - ax, py - ay) / Math.max(v1, 0.05)) + (Math.hypot(bx - pDirX, by - py) / Math.max(v2, 0.05));
-
-      if (modoCarrera) {
-        const duracionCiclo = Math.max(tRelDir * 0.24, 1.2);
-        const tCiclo = (tiempoAcumulado % (duracionCiclo * 1.35)) / duracionCiclo;
-        const tSim = Math.min(tCiclo, 1.0) * tRelDir;
-
-        const posOpt = posicionPorTiempo(tSim, ax, ay, px, py, bx, by, v1, v2);
-        dibujarFoton(posOpt.x, posOpt.y, '#f59e0b', posOpt.llego ? '¡GANÓ!' : '');
-
-        const posDir = posicionPorTiempo(tSim, ax, ay, pDirX, py, bx, by, v1, v2);
-        dibujarFoton(posDir.x, posDir.y, '#dc2626', '');
+      let fx, fy;
+      if (fracFermat <= tLeg1Ratio) {
+        const u = fracFermat / tLeg1Ratio;
+        fx = ax + (px - ax) * u;
+        fy = ay + (py - ay) * u;
       } else {
-        const duracionCiclo = 2.4;
-        const fases = [0, 0.33, 0.66];
-        for (let i = 0; i < fases.length; i++) {
-          const prog = ((tiempoAcumulado / duracionCiclo) + fases[i]) % 1;
-          const pos = posicionPorTiempo(prog * tRelOpt, ax, ay, px, py, bx, by, v1, v2);
-          dibujarFoton(pos.x, pos.y, '#f59e0b', '');
+        const u = (fracFermat - tLeg1Ratio) / (1 - tLeg1Ratio);
+        fx = px + (bx - px) * u;
+        fy = py + (by - py) * u;
+      }
+
+      // Fotón dorado (Fermat)
+      simCtx.fillStyle = '#fef08a';
+      simCtx.beginPath();
+      simCtx.arc(fx, fy, 4.5, 0, Math.PI * 2);
+      simCtx.fill();
+      simCtx.strokeStyle = '#d97706';
+      simCtx.lineWidth = 1.5;
+      simCtx.stroke();
+
+      // Fotón línea recta (en modo carrera)
+      if (state.raceMode) {
+        const sx = ax + (bx - ax) * fracStraight;
+        const sy = ay + (by - ay) * fracStraight;
+        simCtx.fillStyle = '#fda4af';
+        simCtx.beginPath();
+        simCtx.arc(sx, sy, 4, 0, Math.PI * 2);
+        simCtx.fill();
+        if (fracFermat >= 1 && fracStraight >= 1) {
+          state.raceMode = false;
         }
       }
 
-      ctx.beginPath();
-      ctx.arc(px, py, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#0f172a';
-      ctx.stroke();
+      // Punto de cruce P
+      simCtx.fillStyle = '#f59e0b';
+      simCtx.beginPath();
+      simCtx.arc(px, py, 5, 0, Math.PI * 2);
+      simCtx.fill();
+      simCtx.strokeStyle = '#ffffff';
+      simCtx.lineWidth = 1.5;
+      simCtx.stroke();
 
-      ctx.beginPath();
-      ctx.arc(ax, ay, 8, 0, Math.PI * 2);
-      ctx.fillStyle = '#2563eb';
-      ctx.fill();
-      ctx.stroke();
+      // Etiquetas de P
+      simCtx.font = '700 11px sans-serif';
+      simCtx.fillStyle = '#1e293b';
+      simCtx.fillText(`P (${metrics.xOpt.toFixed(3)} cm)`, px - 22, py - 10);
+      simCtx.fillStyle = '#fde68a';
+      simCtx.fillText('Punto de cruce óptimo', px - 128, py + 17);
+      simCtx.fillText(`(x = ${metrics.xOpt.toFixed(3)} cm)`, px - 105, py + 30);
 
-      ctx.font = 'bold 12px Segoe UI, sans-serif';
-      ctx.fillStyle = '#0f172a';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(`A (0, ${h1.toFixed(1)} cm)`, ax - 10, ay - 6);
+      // Punto A (arrastrable)
+      simCtx.fillStyle = '#ef4444';
+      simCtx.beginPath();
+      simCtx.arc(ax, ay, 7.5, 0, Math.PI * 2);
+      simCtx.fill();
+      simCtx.strokeStyle = '#ffffff';
+      simCtx.lineWidth = 2;
+      simCtx.stroke();
+      simCtx.fillStyle = '#0f172a';
+      simCtx.font = '700 11.5px sans-serif';
+      simCtx.fillText(`A (0, ${state.h1.toFixed(1)} cm)`, ax - 76, ay - 8);
 
-      ctx.beginPath();
-      ctx.arc(bx, by, 8, 0, Math.PI * 2);
-      ctx.fillStyle = '#059669';
-      ctx.fill();
-      ctx.stroke();
+      // Punto B (arrastrable)
+      simCtx.fillStyle = '#10b981';
+      simCtx.beginPath();
+      simCtx.arc(bx, by, 7.5, 0, Math.PI * 2);
+      simCtx.fill();
+      simCtx.strokeStyle = '#ffffff';
+      simCtx.lineWidth = 2;
+      simCtx.stroke();
+      simCtx.fillStyle = '#f8fafc';
+      simCtx.fillText(`B (${state.W.toFixed(1)}, -${state.h2.toFixed(1)} cm)`, bx + 11, by + 5);
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(`B (${W.toFixed(1)}, -${h2.toFixed(1)} cm)`, bx + 10, by + 6);
+      // Etiquetas de medios
+      simCtx.font = '700 11.5px sans-serif';
+      simCtx.fillStyle = '#1e293b';
+      simCtx.fillText(`MEDIO 1: AIRE (v₁ = ${state.v1.toFixed(2)}c)`, 14, 22);
+      simCtx.fillStyle = '#f1f5f9';
+      simCtx.fillText(`MEDIO 2: AGUA (v₂ = ${state.v2.toFixed(2)}c)`, 14, h - 14);
 
-      ctx.fillStyle = '#0f172a';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(`x = ${xOpt.toFixed(3)} cm`, px, py - 12);
+      // Leyenda superior derecha
+      const legW = 165;
+      const legH = 46;
+      const legX = w - legW - 12;
+      const legY = 12;
+      simCtx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      simCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      simCtx.lineWidth = 1;
+      simCtx.beginPath();
+      simCtx.roundRect(legX, legY, legW, legH, 7);
+      simCtx.fill();
+      simCtx.stroke();
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.fillRect(canvas.width - 238, 12, 224, 58);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(canvas.width - 238, 12, 224, 58);
+      simCtx.strokeStyle = '#f59e0b';
+      simCtx.lineWidth = 2.5;
+      simCtx.beginPath();
+      simCtx.moveTo(legX + 10, legY + 16);
+      simCtx.lineTo(legX + 32, legY + 16);
+      simCtx.stroke();
 
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(canvas.width - 225, 30);
-      ctx.lineTo(canvas.width - 195, 30);
-      ctx.stroke();
+      simCtx.save();
+      simCtx.setLineDash([4, 3]);
+      simCtx.strokeStyle = '#f43f5e';
+      simCtx.lineWidth = 1.8;
+      simCtx.beginPath();
+      simCtx.moveTo(legX + 10, legY + 32);
+      simCtx.lineTo(legX + 32, legY + 32);
+      simCtx.stroke();
+      simCtx.restore();
 
-      ctx.font = '12px Segoe UI, sans-serif';
-      ctx.fillStyle = '#f8fafc';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Trayectoria Fermat (T mín)', canvas.width - 187, 30);
-
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = '#f87171';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(canvas.width - 225, 50);
-      ctx.lineTo(canvas.width - 195, 50);
-      ctx.stroke();
-      ctx.restore();
-      ctx.fillText('Línea recta directa', canvas.width - 187, 50);
-
-      dibujarGraficaTiempo(0, simH, canvas.width, canvas.height - simH, h1, h2, W, v1, v2, xOpt, tOpt, xDirecto, tDir);
-
-      requestAnimationFrame(render);
+      simCtx.fillStyle = '#f1f5f9';
+      simCtx.font = '600 10.5px sans-serif';
+      simCtx.fillText('Trayectoria Fermat (T mín)', legX + 38, legY + 19);
+      simCtx.fillStyle = '#cbd5e1';
+      simCtx.fillText('Línea recta directa', legX + 38, legY + 35);
     }
 
-    requestAnimationFrame(render);
+    function drawGraph(metrics) {
+      const w = graphCanvas.clientWidth;
+      const h = graphCanvas.clientHeight;
+      graphCtx.clearRect(0, 0, w, h);
+
+      const padL = 74;
+      const padR = 32;
+      const padT = 28;
+      const padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      // Título de gráfica
+      graphCtx.fillStyle = '#e2e8f0';
+      graphCtx.font = '700 11.5px sans-serif';
+      graphCtx.fillText('Curva de Tiempo Total T(x) vs Posición de Cruce x', padL, 17);
+
+      // Muestreo de T(x) en [0, W]
+      const samples = 120;
+      const points = [];
+      let minT = Infinity;
+      let maxT = -Infinity;
+      for (let i = 0; i <= samples; i++) {
+        const x = (i / samples) * state.W;
+        const val = timeFunction(x, state.h1, state.h2, state.W, state.v1, state.v2);
+        points.push({ x, val });
+        if (val < minT) minT = val;
+        if (val > maxT) maxT = val;
+      }
+
+      const spanT = Math.max(1e-5, maxT - minT);
+      const toGX = (x) => padL + (x / state.W) * plotW;
+      const toGY = (val) => padT + plotH - ((val - minT) / (spanT * 1.12)) * plotH - 6;
+
+      // Rejilla sutil
+      graphCtx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+      graphCtx.lineWidth = 1;
+      for (let g = 0; g <= 3; g++) {
+        const gy = padT + (g / 3) * plotH;
+        graphCtx.beginPath();
+        graphCtx.moveTo(padL, gy);
+        graphCtx.lineTo(padL + plotW, gy);
+        graphCtx.stroke();
+      }
+
+      // Ejes
+      graphCtx.strokeStyle = '#475569';
+      graphCtx.beginPath();
+      graphCtx.moveTo(padL, padT);
+      graphCtx.lineTo(padL, padT + plotH);
+      graphCtx.lineTo(padL + plotW, padT + plotH);
+      graphCtx.stroke();
+
+      // Área sombreada bajo la curva
+      const areaGrad = graphCtx.createLinearGradient(0, padT, 0, padT + plotH);
+      areaGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+      areaGrad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+      graphCtx.fillStyle = areaGrad;
+      graphCtx.beginPath();
+      graphCtx.moveTo(toGX(points[0].x), padT + plotH);
+      points.forEach((pt) => graphCtx.lineTo(toGX(pt.x), toGY(pt.val)));
+      graphCtx.lineTo(toGX(points[points.length - 1].x), padT + plotH);
+      graphCtx.closePath();
+      graphCtx.fill();
+
+      // Curva T(x)
+      graphCtx.strokeStyle = '#38bdf8';
+      graphCtx.lineWidth = 2.2;
+      graphCtx.beginPath();
+      points.forEach((pt, idx) => {
+        const gx = toGX(pt.x);
+        const gy = toGY(pt.val);
+        if (idx === 0) graphCtx.moveTo(gx, gy);
+        else graphCtx.lineTo(gx, gy);
+      });
+      graphCtx.stroke();
+
+      // Punto mínimo en la curva
+      const optGX = toGX(metrics.xOpt);
+      const optGY = toGY(metrics.tMin);
+
+      graphCtx.fillStyle = '#f59e0b';
+      graphCtx.beginPath();
+      graphCtx.arc(optGX, optGY, 4.5, 0, Math.PI * 2);
+      graphCtx.fill();
+      graphCtx.strokeStyle = '#ffffff';
+      graphCtx.lineWidth = 1.2;
+      graphCtx.stroke();
+
+      graphCtx.fillStyle = '#fbbf24';
+      graphCtx.font = '700 11px sans-serif';
+      const labelText = `Mínimo: x = ${metrics.xOpt.toFixed(3)} cm`;
+      const labelX = Math.min(padL + plotW - 125, Math.max(padL + 6, optGX - 55));
+      graphCtx.fillText(labelText, labelX, optGY - 10);
+
+      // Etiquetas de ejes
+      graphCtx.fillStyle = '#94a3b8';
+      graphCtx.font = '600 10.5px sans-serif';
+      graphCtx.fillText(`${metrics.tMin.toFixed(3)} ns`, 12, optGY + 3);
+      graphCtx.fillText('0 cm', padL, h - 8);
+      graphCtx.fillText(`${state.W.toFixed(1)} cm`, padL + plotW - 36, h - 8);
+    }
+
+    // Interacción con ratón y pantalla táctil para arrastrar A y B
+    function getPointerPos(evt) {
+      const rect = simCanvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function onPointerDown(evt) {
+      const pos = getPointerPos(evt);
+      const tr = getTransform(simCanvas.clientWidth, simCanvas.clientHeight);
+      const ax = tr.toPxX(0);
+      const ay = tr.toPxY(state.h1);
+      const bx = tr.toPxX(state.W);
+      const by = tr.toPxY(-state.h2);
+
+      if (Math.hypot(pos.x - ax, pos.y - ay) < 24) {
+        state.dragging = 'A';
+      } else if (Math.hypot(pos.x - bx, pos.y - by) < 24) {
+        state.dragging = 'B';
+      }
+    }
+
+    function onPointerMove(evt) {
+      if (!state.dragging) return;
+      evt.preventDefault();
+      const pos = getPointerPos(evt);
+      const tr = getTransform(simCanvas.clientWidth, simCanvas.clientHeight);
+
+      if (state.dragging === 'A') {
+        const newH1 = Math.min(10, Math.max(1, tr.toCmY(pos.y)));
+        state.h1 = Math.round(newH1 * 10) / 10;
+      } else if (state.dragging === 'B') {
+        const newW = Math.min(22, Math.max(4, tr.toCmX(pos.x)));
+        const newH2 = Math.min(10, Math.max(1, -tr.toCmY(pos.y)));
+        state.W = Math.round(newW * 10) / 10;
+        state.h2 = Math.round(newH2 * 10) / 10;
+      }
+    }
+
+    function onPointerUp() {
+      state.dragging = null;
+    }
+
+    simCanvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    simCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    // Eventos de sliders y botones
+    Object.entries(sliders).forEach(([key, el]) => {
+      el.addEventListener('input', () => {
+        state[key] = parseFloat(el.value);
+      });
+    });
+
+    document.getElementById('btnRace').addEventListener('click', () => {
+      state.paused = false;
+      document.getElementById('btnPause').textContent = 'Pausar';
+      state.raceMode = true;
+      state.raceStartTime = state.animTime;
+    });
+
+    document.getElementById('btnPause').addEventListener('click', (e) => {
+      state.paused = !state.paused;
+      e.target.textContent = state.paused ? 'Reanudar' : 'Pausar';
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.h1 = 5.0;
+      state.h2 = 8.0;
+      state.W = 15.0;
+      state.v1 = 1.00;
+      state.v2 = 0.75;
+      state.raceMode = false;
+    });
+
+    document.getElementById('btnWaves').addEventListener('click', (e) => {
+      state.showWaves = !state.showWaves;
+      e.target.classList.toggle('active-toggle', state.showWaves);
+    });
+
+    // Bucle principal de animación
+    let lastTimestamp = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      if (!state.paused) {
+        state.animTime += dt;
+      }
+
+      const metrics = computeMetrics();
+      syncUI(metrics);
+      drawSimulation(metrics);
+      drawGraph(metrics);
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+    resizeCanvases();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
