@@ -6,10 +6,10 @@
   <title>Camino de Menor Tiempo: Fermat y Snell</title>
   <style>
     :root {
-      --bg-page: #0f172a;
-      --bg-panel: #162033;
-      --bg-card: #1c283d;
-      --border-subtle: #2c3b55;
+      --bg-page: #0b1220;
+      --bg-panel: #131d31;
+      --bg-card: #1a2740;
+      --border-subtle: #2a3b5c;
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
       --accent-blue: #2563eb;
@@ -77,7 +77,7 @@
     .canvas-wrapper {
       position: relative;
       width: 100%;
-      height: 430px;
+      height: 440px;
       touch-action: none;
     }
 
@@ -96,7 +96,7 @@
       position: relative;
       width: 100%;
       height: 175px;
-      background: #111928;
+      background: #0e1626;
       border-top: 1px solid var(--border-subtle);
     }
 
@@ -157,7 +157,7 @@
       appearance: none;
       width: 100%;
       height: 5px;
-      background: #0f172a;
+      background: #0b1220;
       border-radius: 999px;
       outline: none;
     }
@@ -170,7 +170,7 @@
       border-radius: 50%;
       background: var(--accent-sky);
       cursor: pointer;
-      border: 2px solid #0f172a;
+      border: 2px solid #0b1220;
     }
 
     input[type="range"]::-moz-range-thumb {
@@ -179,7 +179,7 @@
       border-radius: 50%;
       background: var(--accent-sky);
       cursor: pointer;
-      border: 2px solid #0f172a;
+      border: 2px solid #0b1220;
     }
 
     .btn-group {
@@ -202,7 +202,7 @@
     }
 
     button:hover {
-      background: #24334d;
+      background: #233352;
       border-color: #475569;
     }
 
@@ -217,13 +217,13 @@
     }
 
     button.active-toggle {
-      background: #283852;
+      background: #243554;
       border-color: var(--accent-sky);
       color: #ffffff;
     }
 
     .results-box {
-      background: #111928;
+      background: #0e1626;
       border: 1px solid var(--border-subtle);
       border-radius: 8px;
       padding: 8px 12px;
@@ -234,7 +234,7 @@
       justify-content: space-between;
       align-items: center;
       padding: 6px 0;
-      border-bottom: 1px solid rgba(44, 59, 85, 0.55);
+      border-bottom: 1px solid rgba(42, 59, 92, 0.55);
       font-size: 0.82rem;
     }
 
@@ -384,7 +384,7 @@
   </main>
 
   <script>
-    const C_CM_PER_NS = 29.9792458; // Velocidad de la luz en cm/ns
+    const C_CM_PER_NS = 29.9792458;
 
     const state = {
       h1: 5.0,
@@ -397,7 +397,7 @@
       raceMode: false,
       raceStartTime: 0,
       animTime: 0,
-      dragging: null // 'A' o 'B'
+      dragging: null
     };
 
     const simCanvas = document.getElementById('simCanvas');
@@ -427,38 +427,34 @@
       resSnell: document.getElementById('resSnell')
     };
 
-    // Elementos ambientales animados
     const gulls = [
-      { x: 0.14, y: 0.14, speed: 0.014, phase: 0.0, size: 12 },
-      { x: 0.25, y: 0.21, speed: 0.011, phase: 1.8, size: 15 },
-      { x: 0.42, y: 0.12, speed: 0.016, phase: 3.1, size: 11 },
-      { x: 0.68, y: 0.20, speed: 0.013, phase: 4.5, size: 14 },
-      { x: 0.11, y: 0.27, speed: 0.010, phase: 2.2, size: 9 }
+      { x: 0.14, y: 0.15, speed: 0.013, phase: 0.2, size: 13 },
+      { x: 0.25, y: 0.22, speed: 0.011, phase: 1.7, size: 16 },
+      { x: 0.44, y: 0.13, speed: 0.015, phase: 3.1, size: 11 },
+      { x: 0.67, y: 0.21, speed: 0.012, phase: 4.4, size: 14 },
+      { x: 0.10, y: 0.29, speed: 0.010, phase: 2.3, size: 9 }
     ];
 
-    const bubbles = Array.from({ length: 18 }, (_, i) => ({
-      x: 0.08 + ((i * 0.053) % 0.86),
-      y: 0.52 + ((i * 0.071) % 0.44),
-      r: 1.5 + (i % 3) * 1.1,
-      speed: 0.015 + (i % 4) * 0.005,
-      wobble: i * 1.3
+    const bubbles = Array.from({ length: 24 }, (_, i) => ({
+      x: 0.05 + ((i * 0.041) % 0.90),
+      y: 0.48 + ((i * 0.067) % 0.48),
+      r: 1.2 + (i % 4) * 0.95,
+      speed: 0.014 + (i % 4) * 0.0045,
+      wobble: i * 1.15
     }));
 
-    // Modelo Matemático: Tiempo T(x) en nanosegundos
     function timeFunction(x, h1, h2, W, v1, v2) {
       const d1 = Math.hypot(x, h1);
       const d2 = Math.hypot(W - x, h2);
       return (d1 / (v1 * C_CM_PER_NS)) + (d2 / (v2 * C_CM_PER_NS));
     }
 
-    // Primera derivada T'(x)
     function timeDerivative(x, h1, h2, W, v1, v2) {
       const term1 = x / (v1 * Math.hypot(x, h1));
       const term2 = (W - x) / (v2 * Math.hypot(W - x, h2));
       return term1 - term2;
     }
 
-    // Método de Bisección para resolver T'(x) = 0 en [0, W]
     function solveFermatBisection(h1, h2, W, v1, v2) {
       let low = 0;
       let high = W;
@@ -467,11 +463,8 @@
         mid = 0.5 * (low + high);
         const fMid = timeDerivative(mid, h1, h2, W, v1, v2);
         if (Math.abs(fMid) < 1e-12) break;
-        if (fMid < 0) {
-          low = mid;
-        } else {
-          high = mid;
-        }
+        if (fMid < 0) low = mid;
+        else high = mid;
       }
       return mid;
     }
@@ -481,7 +474,6 @@
       const xOpt = solveFermatBisection(h1, h2, W, v1, v2);
       const tMin = timeFunction(xOpt, h1, h2, W, v1, v2);
 
-      // Cruce en línea recta entre A(0, h1) y B(W, -h2)
       const xStraight = (W * h1) / (h1 + h2);
       const tStraight = timeFunction(xStraight, h1, h2, W, v1, v2);
       const saved = Math.max(0, tStraight - tMin);
@@ -538,13 +530,12 @@
       graphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    // Conversión entre coordenadas físicas (cm) y píxeles en el canvas
     function getTransform(w, h) {
-      const waterY = h * 0.44;
+      const waterY = h * 0.43;
       const maxCmX = 24;
       const maxCmY = 11.5;
       const scaleX = (w * 0.56) / maxCmX;
-      const scaleY = (h * 0.40) / maxCmY;
+      const scaleY = (h * 0.39) / maxCmY;
       const scale = Math.min(scaleX, scaleY);
       const originX = w * 0.34;
       return {
@@ -559,155 +550,237 @@
     }
 
     function drawEnvironment(ctx, w, h, waterY, t) {
-      // Cielo diurno editorial suave
+      // Cielo atmosférico con gradiente natural
       const skyGrad = ctx.createLinearGradient(0, 0, 0, waterY);
-      skyGrad.addColorStop(0, '#c6e2f7');
-      skyGrad.addColorStop(0.65, '#e2f1fc');
-      skyGrad.addColorStop(1, '#f3f9fe');
+      skyGrad.addColorStop(0, '#9fc7e8');
+      skyGrad.addColorStop(0.52, '#cde4f6');
+      skyGrad.addColorStop(1, '#eef6fc');
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, waterY);
 
-      // Haces suaves de luz solar desde esquina superior izquierda
+      // Rayos de sol suaves filtrados
       ctx.save();
-      const sunGlow = ctx.createRadialGradient(w * 0.08, 0, 10, w * 0.08, 0, w * 0.48);
-      sunGlow.addColorStop(0, 'rgba(255, 253, 240, 0.55)');
-      sunGlow.addColorStop(1, 'rgba(255, 253, 240, 0)');
-      ctx.fillStyle = sunGlow;
-      ctx.fillRect(0, 0, w, waterY);
-      ctx.restore();
-
-      // Nubes suaves
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      const drawCloud = (cx, cy, s) => {
+      const sunOriginX = w * 0.05;
+      const sunOriginY = -10;
+      for (let i = 0; i < 6; i++) {
+        const spread = (i - 2.5) * 0.14;
+        const beamGrad = ctx.createLinearGradient(sunOriginX, sunOriginY, w * 0.45, waterY);
+        beamGrad.addColorStop(0, 'rgba(255, 252, 235, 0.24)');
+        beamGrad.addColorStop(1, 'rgba(255, 252, 235, 0)');
+        ctx.fillStyle = beamGrad;
         ctx.beginPath();
-        ctx.arc(cx, cy, 22 * s, 0, Math.PI * 2);
-        ctx.arc(cx + 18 * s, cy - 6 * s, 26 * s, 0, Math.PI * 2);
-        ctx.arc(cx + 40 * s, cy, 20 * s, 0, Math.PI * 2);
-        ctx.fill();
-      };
-      drawCloud(w * 0.72 + Math.sin(t * 0.1) * 8, waterY * 0.42, 0.9);
-      drawCloud(w * 0.86 + Math.sin(t * 0.08 + 1) * 6, waterY * 0.52, 0.75);
-
-      // Gaviotas animadas
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 1.6;
-      gulls.forEach((g) => {
-        const gx = ((g.x + t * g.speed) % 1.1) * w - w * 0.05;
-        const gy = g.y * waterY + Math.sin(t * 2 + g.phase) * 3;
-        const flap = Math.sin(t * 6.5 + g.phase) * (g.size * 0.35);
-        ctx.beginPath();
-        ctx.moveTo(gx - g.size, gy - flap);
-        ctx.quadraticCurveTo(gx - g.size * 0.45, gy - g.size * 0.45, gx, gy);
-        ctx.quadraticCurveTo(gx + g.size * 0.45, gy - g.size * 0.45, gx + g.size, gy - flap);
-        ctx.stroke();
-      });
-
-      // Boyas lejanas en el horizonte
-      const drawBuoy = (bx) => {
-        const by = waterY + Math.sin(t * 2.2 + bx * 0.05) * 1.5;
-        ctx.fillStyle = '#dc2626';
-        ctx.beginPath();
-        ctx.moveTo(bx - 4, by);
-        ctx.lineTo(bx + 4, by);
-        ctx.lineTo(bx + 2, by - 9);
-        ctx.lineTo(bx - 2, by - 9);
+        ctx.moveTo(sunOriginX, sunOriginY);
+        ctx.lineTo(w * (0.22 + i * 0.11) + Math.sin(t * 0.3 + i) * 10, waterY);
+        ctx.lineTo(w * (0.28 + i * 0.11) + Math.sin(t * 0.3 + i) * 10, waterY);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(bx - 1.5, by - 13, 3, 4);
-      };
-      drawBuoy(w * 0.26);
-      drawBuoy(w * 0.79);
+      }
+      ctx.restore();
 
-      // Velero flotando a la derecha
+      // Nubes estratificadas suaves
+      const drawCloud = (cx, cy, sx, sy, alpha) => {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 42 * sx, 13 * sy, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - 22 * sx, cy + 3 * sy, 26 * sx, 10 * sy, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 24 * sx, cy + 2 * sy, 30 * sx, 11 * sy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+      drawCloud(w * 0.68 + Math.sin(t * 0.08) * 10, waterY * 0.34, 1.25, 1.0, 0.52);
+      drawCloud(w * 0.87 + Math.cos(t * 0.06) * 8, waterY * 0.48, 1.05, 0.9, 0.44);
+      drawCloud(w * 0.42 + Math.sin(t * 0.05 + 2) * 7, waterY * 0.25, 0.9, 0.8, 0.35);
+
+      // Gaviotas detalladas con alas sombreadas
+      gulls.forEach((g) => {
+        const gx = ((g.x + t * g.speed) % 1.12) * w - w * 0.06;
+        const gy = g.y * waterY + Math.sin(t * 2.1 + g.phase) * 3.5;
+        const flap = Math.sin(t * 6.2 + g.phase) * (g.size * 0.38);
+
+        ctx.save();
+        ctx.strokeStyle = '#334155';
+        ctx.fillStyle = '#f8fafc';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(gx - g.size * 1.15, gy - flap);
+        ctx.quadraticCurveTo(gx - g.size * 0.5, gy - g.size * 0.55, gx, gy + 1);
+        ctx.quadraticCurveTo(gx + g.size * 0.5, gy - g.size * 0.55, gx + g.size * 1.15, gy - flap);
+        ctx.quadraticCurveTo(gx + g.size * 0.45, gy - g.size * 0.2, gx, gy + 3);
+        ctx.quadraticCurveTo(gx - g.size * 0.45, gy - g.size * 0.2, gx - g.size * 1.15, gy - flap);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Boyas marítimas en el horizonte
+      const drawBuoy = (bx, scaleB) => {
+        const by = waterY + Math.sin(t * 2.2 + bx * 0.04) * 1.6;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(scaleB, scaleB);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 7, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.lineTo(5, 0);
+        ctx.lineTo(3, -9);
+        ctx.lineTo(-3, -9);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(-2, -13, 4, 4);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-1, -16, 2, 3);
+        ctx.restore();
+      };
+      drawBuoy(w * 0.25, 0.95);
+      drawBuoy(w * 0.78, 0.8);
+
+      // Velero detallado con reflejo en el agua
       const boatX = w * 0.88;
-      const boatY = waterY + Math.sin(t * 2.0) * 2.2;
-      const tilt = Math.sin(t * 1.8) * 0.03;
+      const boatY = waterY + Math.sin(t * 1.9) * 2.0;
+      const tilt = Math.sin(t * 1.6) * 0.025;
+
+      // Reflejo difuso del velero en el agua
+      ctx.save();
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(boatX, waterY + 9, 18, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.save();
       ctx.translate(boatX, boatY);
       ctx.rotate(tilt);
-      // Casco
-      ctx.fillStyle = '#78350f';
+      // Casco con sombra y línea de flotación
+      ctx.fillStyle = '#5c2d16';
       ctx.beginPath();
-      ctx.moveTo(-22, -2);
-      ctx.lineTo(22, -2);
-      ctx.lineTo(15, 6);
-      ctx.lineTo(-16, 6);
+      ctx.moveTo(-24, -2);
+      ctx.lineTo(24, -2);
+      ctx.lineTo(16, 6.5);
+      ctx.lineTo(-17, 6.5);
       ctx.closePath();
       ctx.fill();
-      // Mástil
-      ctx.strokeStyle = '#334155';
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-22, -3.5, 44, 1.8);
+
+      // Mástil y botavara
+      ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(0, -2);
-      ctx.lineTo(0, -34);
+      ctx.moveTo(0, -3.5);
+      ctx.lineTo(0, -38);
+      ctx.moveTo(-14, -6);
+      ctx.lineTo(18, -6);
       ctx.stroke();
-      // Vela mayor y foque
-      ctx.fillStyle = '#f8fafc';
+
+      // Vela mayor
+      const sailGrad1 = ctx.createLinearGradient(1, -36, 19, -6);
+      sailGrad1.addColorStop(0, '#ffffff');
+      sailGrad1.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = sailGrad1;
       ctx.beginPath();
-      ctx.moveTo(1, -32);
-      ctx.lineTo(18, -5);
-      ctx.lineTo(1, -5);
+      ctx.moveTo(1.5, -36);
+      ctx.lineTo(19, -7);
+      ctx.lineTo(1.5, -7);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#e2e8f0';
+
+      // Foque
+      const sailGrad2 = ctx.createLinearGradient(-15, -7, -1, -31);
+      sailGrad2.addColorStop(0, '#cbd5e1');
+      sailGrad2.addColorStop(1, '#f8fafc');
+      ctx.fillStyle = sailGrad2;
       ctx.beginPath();
-      ctx.moveTo(-1, -28);
-      ctx.lineTo(-14, -5);
-      ctx.lineTo(-1, -5);
+      ctx.moveTo(-1, -31);
+      ctx.lineTo(-15, -7);
+      ctx.lineTo(-1, -7);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
 
-      // Agua profunda con gradiente
+      // Cuerpo de agua realista con gradiente de profundidad
       const waterGrad = ctx.createLinearGradient(0, waterY, 0, h);
-      waterGrad.addColorStop(0, '#2a7aa8');
-      waterGrad.addColorStop(0.35, '#19547b');
-      waterGrad.addColorStop(1, '#0d2e47');
+      waterGrad.addColorStop(0, '#23739e');
+      waterGrad.addColorStop(0.22, '#16557a');
+      waterGrad.addColorStop(0.65, '#0c3552');
+      waterGrad.addColorStop(1, '#072036');
       ctx.fillStyle = waterGrad;
       ctx.fillRect(0, waterY, w, h - waterY);
 
-      // Rayos submarinos suaves (cáusticas)
+      // Caústicas, rayos de luz submarinos y ondas en el fondo
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, waterY, w, h - waterY);
       ctx.clip();
-      for (let i = 0; i < 5; i++) {
-        const rx = w * (0.15 + i * 0.16) + Math.sin(t * 0.6 + i) * 14;
-        const rayGrad = ctx.createLinearGradient(rx, waterY, rx + 55, h);
-        rayGrad.addColorStop(0, 'rgba(186, 230, 253, 0.13)');
-        rayGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+
+      for (let i = 0; i < 7; i++) {
+        const rx = w * (0.10 + i * 0.13) + Math.sin(t * 0.55 + i * 1.1) * 16;
+        const rayGrad = ctx.createLinearGradient(rx, waterY, rx + 65, h);
+        rayGrad.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
+        rayGrad.addColorStop(0.6, 'rgba(125, 211, 252, 0.04)');
+        rayGrad.addColorStop(1, 'rgba(125, 211, 252, 0)');
         ctx.fillStyle = rayGrad;
         ctx.beginPath();
-        ctx.moveTo(rx - 18, waterY);
-        ctx.lineTo(rx + 22, waterY);
-        ctx.lineTo(rx + 85, h);
-        ctx.lineTo(rx + 15, h);
+        ctx.moveTo(rx - 14, waterY);
+        ctx.lineTo(rx + 20, waterY);
+        ctx.lineTo(rx + 95, h);
+        ctx.lineTo(rx + 18, h);
         ctx.closePath();
         ctx.fill();
       }
 
-      // Burbujas ascendentes
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
-      ctx.lineWidth = 1;
+      // Patrón ondulado de luz en el agua
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.11)';
+      ctx.lineWidth = 1.4;
+      for (let row = 0; row < 5; row++) {
+        const ry = waterY + 24 + row * 34;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 12) {
+          const wy = ry + Math.sin(x * 0.04 + t * 1.8 + row) * 3.5;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+
+      // Burbujas con brillo especular
       bubbles.forEach((b) => {
-        const by = waterY + (((b.y * (h - waterY) - t * b.speed * 180) % (h - waterY) + (h - waterY)) % (h - waterY));
-        const bx = b.x * w + Math.sin(t * 2 + b.wobble) * 4;
+        const spanH = h - waterY;
+        const rawY = ((b.y * spanH - t * b.speed * 170) % spanH + spanH) % spanH;
+        const by = waterY + rawY;
+        const bx = b.x * w + Math.sin(t * 2.1 + b.wobble) * 4.5;
+
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.arc(bx, by, b.r, 0, Math.PI * 2);
         ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.arc(bx - b.r * 0.3, by - b.r * 0.3, b.r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
       });
       ctx.restore();
 
-      // Superficie ondulada del agua
+      // Superficie ondulada y espuma sutil
       ctx.beginPath();
-      ctx.moveTo(0, waterY);
-      for (let x = 0; x <= w; x += 8) {
-        const wave = Math.sin(x * 0.035 + t * 2.4) * 2.2 + Math.cos(x * 0.018 - t * 1.5) * 1.4;
-        ctx.lineTo(x, waterY + wave);
+      for (let x = 0; x <= w; x += 6) {
+        const wave = Math.sin(x * 0.032 + t * 2.3) * 2.4 + Math.cos(x * 0.016 - t * 1.4) * 1.4;
+        if (x === 0) ctx.moveTo(x, waterY + wave);
+        else ctx.lineTo(x, waterY + wave);
       }
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.75)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.85)';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
     }
 
@@ -719,21 +792,18 @@
       const dist1 = Math.hypot(px - ax, py - ay);
       const dist2 = Math.hypot(bx - px, by - py);
 
-      // Frentes de onda en el aire (más espaciados por mayor velocidad)
       ctx.save();
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.32)';
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.34)';
       ctx.lineWidth = 1.4;
       const spacing1 = 26 * state.v1;
       const offset1 = (t * 42 * state.v1) % spacing1;
       for (let d = offset1; d < dist1; d += spacing1) {
-        const r = Math.min(28, d * 0.42);
         ctx.beginPath();
         ctx.arc(ax, ay, d, angle1 - 0.38, angle1 + 0.38);
         ctx.stroke();
       }
 
-      // Frentes de onda refractados en el agua (más juntos al frenar)
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.36)';
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.38)';
       const spacing2 = 26 * state.v2;
       const offset2 = (t * 42 * state.v2) % spacing2;
       for (let d = offset2; d < dist2; d += spacing2) {
@@ -759,13 +829,12 @@
       const bx = tr.toPxX(state.W);
       const by = tr.toPxY(-state.h2);
 
-      // Frentes de onda opcionales
       drawWavefronts(simCtx, ax, ay, px, py, bx, by, t);
 
-      // Normal vertical punteada en el punto de cruce P
+      // Normal punteada en P
       simCtx.save();
       simCtx.setLineDash([4, 4]);
-      simCtx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
+      simCtx.strokeStyle = 'rgba(148, 163, 184, 0.78)';
       simCtx.lineWidth = 1.2;
       simCtx.beginPath();
       simCtx.moveTo(px, py - 68);
@@ -773,28 +842,27 @@
       simCtx.stroke();
       simCtx.restore();
 
-      // Arcos de ángulos theta1 y theta2
+      // Arcos de ángulos
       const ang1 = Math.atan2(px - ax, py - ay);
-      simCtx.strokeStyle = 'rgba(71, 85, 105, 0.65)';
+      simCtx.strokeStyle = 'rgba(30, 41, 59, 0.65)';
       simCtx.lineWidth = 1.2;
       simCtx.beginPath();
       simCtx.arc(px, py, 26, -Math.PI / 2 - ang1, -Math.PI / 2);
       simCtx.stroke();
 
       const ang2 = Math.atan2(bx - px, by - py);
-      simCtx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+      simCtx.strokeStyle = 'rgba(226, 232, 240, 0.7)';
       simCtx.beginPath();
       simCtx.arc(px, py, 26, Math.PI / 2 - ang2, Math.PI / 2);
       simCtx.stroke();
 
-      // Etiquetas de ángulos
       simCtx.font = '600 11px sans-serif';
-      simCtx.fillStyle = '#1e293b';
+      simCtx.fillStyle = '#0f172a';
       simCtx.fillText(`θ₁ = ${metrics.theta1.toFixed(1)}°`, px - 58, py - 34);
       simCtx.fillStyle = '#e2e8f0';
       simCtx.fillText(`θ₂ = ${metrics.theta2.toFixed(1)}°`, px + 8, py + 44);
 
-      // Línea recta directa (punteada rosa/coral)
+      // Línea recta directa
       simCtx.save();
       simCtx.setLineDash([5, 5]);
       simCtx.strokeStyle = '#f43f5e';
@@ -805,7 +873,7 @@
       simCtx.stroke();
       simCtx.restore();
 
-      // Trayectoria óptima de Fermat (dorada)
+      // Trayectoria óptima de Fermat
       simCtx.strokeStyle = '#f59e0b';
       simCtx.lineWidth = 3;
       simCtx.beginPath();
@@ -814,7 +882,7 @@
       simCtx.lineTo(bx, by);
       simCtx.stroke();
 
-      // Flecha direccional sobre el rayo
+      // Flechas direccionales
       const drawArrow = (x1, y1, x2, y2) => {
         const mx = (x1 + x2) * 0.5;
         const my = (y1 + y2) * 0.5;
@@ -830,13 +898,12 @@
       drawArrow(ax, ay, px, py);
       drawArrow(px, py, bx, by);
 
-      // Animación de fotones (ciclo continuo o carrera)
+      // Animación de fotones
       const cycleDuration = 2.6;
       const elapsed = state.raceMode ? (t - state.raceStartTime) : (t % cycleDuration);
       const fracFermat = Math.min(1, Math.max(0, elapsed / cycleDuration));
       const fracStraight = Math.min(1, Math.max(0, (elapsed / cycleDuration) * (metrics.tMin / metrics.tStraight)));
 
-      // Posición fotón Fermat
       const tLeg1Ratio = (Math.hypot(metrics.xOpt, state.h1) / state.v1) /
         ((Math.hypot(metrics.xOpt, state.h1) / state.v1) + (Math.hypot(state.W - metrics.xOpt, state.h2) / state.v2));
 
@@ -851,7 +918,6 @@
         fy = py + (by - py) * u;
       }
 
-      // Fotón dorado (Fermat)
       simCtx.fillStyle = '#fef08a';
       simCtx.beginPath();
       simCtx.arc(fx, fy, 4.5, 0, Math.PI * 2);
@@ -860,7 +926,6 @@
       simCtx.lineWidth = 1.5;
       simCtx.stroke();
 
-      // Fotón línea recta (en modo carrera)
       if (state.raceMode) {
         const sx = ax + (bx - ax) * fracStraight;
         const sy = ay + (by - ay) * fracStraight;
@@ -882,15 +947,14 @@
       simCtx.lineWidth = 1.5;
       simCtx.stroke();
 
-      // Etiquetas de P
       simCtx.font = '700 11px sans-serif';
-      simCtx.fillStyle = '#1e293b';
+      simCtx.fillStyle = '#0f172a';
       simCtx.fillText(`P (${metrics.xOpt.toFixed(3)} cm)`, px - 22, py - 10);
       simCtx.fillStyle = '#fde68a';
       simCtx.fillText('Punto de cruce óptimo', px - 128, py + 17);
       simCtx.fillText(`(x = ${metrics.xOpt.toFixed(3)} cm)`, px - 105, py + 30);
 
-      // Punto A (arrastrable)
+      // Punto A
       simCtx.fillStyle = '#ef4444';
       simCtx.beginPath();
       simCtx.arc(ax, ay, 7.5, 0, Math.PI * 2);
@@ -902,7 +966,7 @@
       simCtx.font = '700 11.5px sans-serif';
       simCtx.fillText(`A (0, ${state.h1.toFixed(1)} cm)`, ax - 76, ay - 8);
 
-      // Punto B (arrastrable)
+      // Punto B
       simCtx.fillStyle = '#10b981';
       simCtx.beginPath();
       simCtx.arc(bx, by, 7.5, 0, Math.PI * 2);
@@ -915,7 +979,7 @@
 
       // Etiquetas de medios
       simCtx.font = '700 11.5px sans-serif';
-      simCtx.fillStyle = '#1e293b';
+      simCtx.fillStyle = '#0f172a';
       simCtx.fillText(`MEDIO 1: AIRE (v₁ = ${state.v1.toFixed(2)}c)`, 14, 22);
       simCtx.fillStyle = '#f1f5f9';
       simCtx.fillText(`MEDIO 2: AGUA (v₂ = ${state.v2.toFixed(2)}c)`, 14, h - 14);
@@ -925,7 +989,7 @@
       const legH = 46;
       const legX = w - legW - 12;
       const legY = 12;
-      simCtx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      simCtx.fillStyle = 'rgba(11, 18, 32, 0.82)';
       simCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
       simCtx.lineWidth = 1;
       simCtx.beginPath();
@@ -969,12 +1033,10 @@
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
 
-      // Título de gráfica
       graphCtx.fillStyle = '#e2e8f0';
       graphCtx.font = '700 11.5px sans-serif';
       graphCtx.fillText('Curva de Tiempo Total T(x) vs Posición de Cruce x', padL, 17);
 
-      // Muestreo de T(x) en [0, W]
       const samples = 120;
       const points = [];
       let minT = Infinity;
@@ -991,7 +1053,6 @@
       const toGX = (x) => padL + (x / state.W) * plotW;
       const toGY = (val) => padT + plotH - ((val - minT) / (spanT * 1.12)) * plotH - 6;
 
-      // Rejilla sutil
       graphCtx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
       graphCtx.lineWidth = 1;
       for (let g = 0; g <= 3; g++) {
@@ -1002,7 +1063,6 @@
         graphCtx.stroke();
       }
 
-      // Ejes
       graphCtx.strokeStyle = '#475569';
       graphCtx.beginPath();
       graphCtx.moveTo(padL, padT);
@@ -1010,7 +1070,6 @@
       graphCtx.lineTo(padL + plotW, padT + plotH);
       graphCtx.stroke();
 
-      // Área sombreada bajo la curva
       const areaGrad = graphCtx.createLinearGradient(0, padT, 0, padT + plotH);
       areaGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
       areaGrad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
@@ -1022,7 +1081,6 @@
       graphCtx.closePath();
       graphCtx.fill();
 
-      // Curva T(x)
       graphCtx.strokeStyle = '#38bdf8';
       graphCtx.lineWidth = 2.2;
       graphCtx.beginPath();
@@ -1034,7 +1092,6 @@
       });
       graphCtx.stroke();
 
-      // Punto mínimo en la curva
       const optGX = toGX(metrics.xOpt);
       const optGY = toGY(metrics.tMin);
 
@@ -1052,7 +1109,6 @@
       const labelX = Math.min(padL + plotW - 125, Math.max(padL + 6, optGX - 55));
       graphCtx.fillText(labelText, labelX, optGY - 10);
 
-      // Etiquetas de ejes
       graphCtx.fillStyle = '#94a3b8';
       graphCtx.font = '600 10.5px sans-serif';
       graphCtx.fillText(`${metrics.tMin.toFixed(3)} ns`, 12, optGY + 3);
@@ -1060,7 +1116,6 @@
       graphCtx.fillText(`${state.W.toFixed(1)} cm`, padL + plotW - 36, h - 8);
     }
 
-    // Interacción con ratón y pantalla táctil para arrastrar A y B
     function getPointerPos(evt) {
       const rect = simCanvas.getBoundingClientRect();
       const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
@@ -1111,7 +1166,6 @@
     window.addEventListener('touchmove', onPointerMove, { passive: false });
     window.addEventListener('touchend', onPointerUp);
 
-    // Eventos de sliders y botones
     Object.entries(sliders).forEach(([key, el]) => {
       el.addEventListener('input', () => {
         state[key] = parseFloat(el.value);
@@ -1144,7 +1198,6 @@
       e.target.classList.toggle('active-toggle', state.showWaves);
     });
 
-    // Bucle principal de animación
     let lastTimestamp = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
